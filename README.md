@@ -127,3 +127,99 @@ Screens are thin Expo Router views that consume **React Query hooks** (`src/hook
 - **API authentication & authorization:** Use short-lived scoped tokens / OAuth2 PKCE with server-side authorization checks.
 - **Backend rate limiting & abuse protection:** Enforce per-IP/per-token rate limiting on search and feedback endpoints.
 - **Server-side input validation & sanitization:** Re-validate query strings, filter enums, pagination bounds, and feedback payloads on the backend.
+
+
+```
+infolanka/
+├── .env.example
+├── .eslintrc.js (or eslint.config.js)
+├── .gitignore
+├── .prettierrc
+├── app.json
+├── babel.config.js
+├── jest.config.js
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── README.md
+└── src/
+    ├── app/
+    │   ├── _layout.tsx                # Root layout (fonts, QueryClientProvider, ErrorBoundary, StatusBar)
+    │   ├── index.tsx                  # Entry redirect (onboarding vs (tabs))
+    │   ├── (onboarding)/
+    │   │   ├── _layout.tsx
+    │   │   ├── language.tsx           # Page 1
+    │   │   ├── intro-1.tsx            # Page 2
+    │   │   └── intro-2.tsx            # Page 4
+    │   ├── (tabs)/
+    │   │   ├── _layout.tsx            # Custom bottom TabBar
+    │   │   ├── index.tsx              # Page 5 - Home
+    │   │   ├── search.tsx             # Page 6 - Search (empty state)
+    │   │   ├── categories.tsx         # Page 8 - All 24 Service Categories
+    │   │   ├── saved.tsx              # Saved tab shell (header only, TODO(design))
+    │   │   └── more.tsx               # Page 10 - More
+    │   ├── search-results.tsx         # Page 7 - Search results (with shared TabBar)
+    │   └── category/
+    │       └── [id].tsx               # Page 9 - Category detail (with validated id + shared TabBar)
+    ├── components/
+    │   ├── ErrorBoundary.tsx          # Global error boundary (generic message, no stack trace)
+    │   ├── ui/
+    │   │   ├── Badge.tsx
+    │   │   ├── Button.tsx
+    │   │   ├── Card.tsx
+    │   │   ├── Chip.tsx
+    │   │   ├── EmergencyTile.tsx
+    │   │   ├── GradientHeader.tsx
+    │   │   ├── Icon.tsx               # Single wrapper over lucide-react-native (24x24, strokeWidth 1.8)
+    │   │   ├── ListRow.tsx
+    │   │   ├── PaginationDots.tsx
+    │   │   ├── SearchBar.tsx
+    │   │   ├── SectionHeader.tsx
+    │   │   ├── SegmentedControl.tsx
+    │   │   ├── SourceChip.tsx
+    │   │   ├── StepList.tsx
+    │   │   └── TabBar.tsx
+    │   └── features/
+    │       ├── CategoryGrid.tsx
+    │       ├── CategoryTile.tsx
+    │       ├── EmergencyRow.tsx
+    │       ├── RecentSearchRow.tsx
+    │       └── ResultCard.tsx
+    ├── config/
+    │   └── env.ts                     # Validated EXPO_PUBLIC_* non-secret config
+    ├── content/
+    │   ├── strings.ts                 # All UI copy in English (+ fixed Sinhala/Tamil labels shown in screens)
+    │   └── useStrings.ts              # Hook wrapper ready for future i18n
+    ├── data/
+    │   └── mock/
+    │       ├── categories.ts
+    │       ├── emergency.ts
+    │       ├── lifeEvents.ts
+    │       ├── search.ts
+    │       └── services.ts
+    ├── domain/
+    │   └── types.ts
+    ├── hooks/
+    │   ├── useCategories.ts
+    │   ├── useCategoryServices.ts
+    │   ├── useEmergencyNumbers.ts
+    │   ├── useLifeEvents.ts
+    │   └── useSearch.ts
+    ├── services/
+    │   ├── contentService.ts          # Interface
+    │   ├── searchService.ts           # Interface
+    │   ├── index.ts                   # Env-switched mock/api entry point
+    │   └── mock/
+    │       ├── mockContentService.ts
+    │       └── mockSearchService.ts
+    ├── store/
+    │   └── preferences.ts             # Zustand + AsyncStorage (selectedLanguage, hasCompletedOnboarding)
+    ├── theme/
+    │   ├── tokens.ts                  # Light, Dark, High-Contrast colors (sampled from board), spacing, radius, typography
+    │   └── useTheme.ts
+    └── utils/
+        ├── noopAction.ts              # Centralized TODO handler for unimplemented destinations
+        ├── safeOpenUrl.ts             # https + domain allowlist validator
+        └── sanitizeQuery.ts           # Length-limited query sanitizer
+
+```
