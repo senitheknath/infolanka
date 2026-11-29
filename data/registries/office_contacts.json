@@ -1,0 +1,57 @@
+{
+  "$schema": "../schemas/office-contacts.schema.json",
+  "registry_info": {
+    "schema_version": "2.0.0",
+    "registry_type": "office_contacts",
+    "last_verified_date": "2026-11-29"
+  },
+  "office_contacts": {
+    "dmt_werahera_licensing_office": {
+      "department_id": "DMT",
+      "office_name": {
+        "en": "Werahera Driving Licence Section"
+      },
+      "source_link_id": "dmt_website",
+      "contact_methods": [
+        {
+          "type": "phone",
+          "phone_number": "+94112518926",
+          "label": {
+            "en": "Call +94 11 251 8926"
+          }
+        },
+        {
+          "type": "phone",
+          "phone_number": "+94112518950",
+          "label": {
+            "en": "Call +94 11 251 8950"
+          }
+        },
+        {
+          "type": "whatsapp",
+          "phone_number": "+94786490500",
+          "url": "https://wa.me/94786490500",
+          "label": {
+            "en": "WhatsApp 078 649 0500"
+          },
+          "working_hours": {
+            "days": ["MON", "TUE", "WED", "THU", "FRI"],
+            "opens": "09:00",
+            "closes": "16:00",
+            "timezone": "Asia/Colombo"
+          },
+          "note": {
+            "en": "Available for driving licence issues on weekdays, 9 am–4 pm Sri Lanka time."
+          }
+        },
+        {
+          "type": "external_link",
+          "link_id": "dmt_district_offices",
+          "label": {
+            "en": "Find a district office"
+          }
+        }
+      ]
+    }
+  }
+}

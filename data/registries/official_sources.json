@@ -1,0 +1,58 @@
+{
+  "$schema": "../schemas/official-sources.schema.json",
+  "registry_info": {
+    "schema_version": "2.0.0",
+    "registry_type": "official_sources",
+    "last_verified_date": "2026-11-29"
+  },
+  "official_links": {
+    "dmt_website": {
+      "department_id": "DMT",
+      "url": "https://dmt.gov.lk/index.php?lang=en"
+    },
+    "dmt_licence_requirements": {
+      "department_id": "DMT",
+      "url": "https://dmt.gov.lk/index.php?catid=12&id=48&itemid=164&lang=en&option=com_content&view=article"
+    },
+    "dmt_book_appointment": {
+      "department_id": "DMT",
+      "url": "https://dmtappointments.dmt.gov.lk/"
+    },
+    "dmt_fee_schedule": {
+      "department_id": "DMT",
+      "url": "https://dmt.gov.lk/index.php?Itemid=170&id=85&lang=en&option=com_content&view=article"
+    },
+    "dmt_foreign_licence_conversion": {
+      "department_id": "DMT",
+      "url": "https://dmt.gov.lk/index.php?catid=12&id=53&itemid=169&lang=en&option=com_content&view=article"
+    },
+    "dmt_district_offices": {
+      "department_id": "DMT",
+      "url": "https://dmt.gov.lk/index.php?id=19&lang=en&option=com_content&view=article"
+    },
+    "dmt_add_heavy_vehicle": {
+      "department_id": "DMT",
+      "url": "https://dmt.gov.lk/index.php?Itemid=167&id=51&lang=en&option=com_content&view=article"
+    },
+    "ntmi_book_medical": {
+      "department_id": "NTMI",
+      "url": "https://appointment.ntmi.lk/"
+    },
+    "ntmi_medical_requirements": {
+      "department_id": "NTMI",
+      "url": "https://ntmi.lk/services/"
+    },
+    "airport_tourist_driving_permit": {
+      "department_id": "AASL",
+      "url": "https://www.airport.lk/services/Driving"
+    },
+    "drp_apply_nic": {
+      "department_id": "DRP",
+      "url": "https://drp.gov.lk/en/normal.php"
+    },
+    "rgd_request_birth_certificate": {
+      "department_id": "RGD",
+      "url": "https://rgd.gov.lk/web/index.php/en/e-services/e-bmd/request-certified-copies-of-birth-marriage-and-death-certificates-online"
+    }
+  }
+}

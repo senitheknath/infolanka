@@ -1,0 +1,363 @@
+{
+  "$schema": "../../schemas/service-guide.schema.json",
+  "service_info": {
+    "schema_version": "2.0.0",
+    "service_id": "DMT_001",
+    "department_id": "DMT",
+    "category": "driving_services",
+    "service_type": "new_application",
+    "status": "published",
+    "last_verified_date": "2026-11-29",
+    "default_language": "en",
+    "available_languages": ["en"],
+    "display_settings": {
+      "read_only": true,
+      "show_completion_checkboxes": false
+    }
+  },
+  "title": {
+    "en": "How to get a driving licence"
+  },
+  "search_keywords": {
+    "en": [
+      "Driving licence",
+      "Driver's license",
+      "New driving licence",
+      "DMT licence",
+      "Foreign driving permit"
+    ]
+  },
+  "eligibility_requirements": {
+    "written_test_age": {
+      "vehicle_class": "light_vehicle",
+      "minimum_age_years": 17,
+      "description": {
+        "en": "Minimum age 17 to sit the written test for light vehicles."
+      }
+    },
+    "practical_test_age": {
+      "vehicle_class": "light_vehicle",
+      "minimum_age_years": 18,
+      "minimum_learners_permit_months": 3,
+      "description": {
+        "en": "Minimum age 18 and at least 3 months holding a learner’s permit to take the practical test."
+      }
+    }
+  },
+  "application_paths": [
+    {
+      "id": "direct",
+      "display_style": "numbered_steps",
+      "label": {
+        "en": "Apply directly"
+      },
+      "description": {
+        "en": "Get your first light vehicle licence through the Department of Motor Traffic (DMT)."
+      },
+      "overview_id": "first_time_licence",
+      "eligibility_ids": [
+        "written_test_age",
+        "practical_test_age"
+      ],
+      "step_ids": [
+        "get_medical_certificate",
+        "register_with_dmt",
+        "check_fees",
+        "pass_written_test",
+        "take_practical_test",
+        "collect_driving_licence"
+      ]
+    },
+    {
+      "id": "driving_school",
+      "display_style": "numbered_steps",
+      "label": {
+        "en": "Use a driving school"
+      },
+      "description": {
+        "en": "Get help with your first licence application, lessons and the trial vehicle."
+      },
+      "overview_id": "first_time_licence",
+      "eligibility_ids": [
+        "written_test_age",
+        "practical_test_age"
+      ],
+      "step_ids": [
+        "choose_driving_school",
+        "get_medical_certificate",
+        "register_with_dmt",
+        "check_fees",
+        "pass_written_test",
+        "take_practical_test",
+        "collect_driving_licence"
+      ]
+    },
+    {
+      "id": "foreign_licence",
+      "display_style": "option_cards",
+      "label": {
+        "en": "I have a foreign driving licence"
+      },
+      "description": {
+        "en": "Check temporary permit and conversion options."
+      },
+      "overview_id": "foreign_licence",
+      "option_ids": [
+        "temporary_tourist_permit",
+        "convert_foreign_licence"
+      ]
+    }
+  ],
+  "path_overviews": {
+    "first_time_licence": {
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_licence_requirements",
+          "label": {
+            "en": "Official DMT requirements"
+          }
+        }
+      ]
+    },
+    "foreign_licence": {
+      "text": {
+        "en": "Choose the option that matches your stay in Sri Lanka."
+      }
+    }
+  },
+  "steps": {
+    "choose_driving_school": {
+      "title": {
+        "en": "Choose a registered driving school"
+      },
+      "details": {
+        "en": "Ask what the package covers, including lessons, help with registration and use of the school vehicle for the practical test."
+      }
+    },
+    "get_medical_certificate": {
+      "title": {
+        "en": "Get your medical certificate"
+      },
+      "details": {
+        "en": "Book a medical assessment with the National Transport Medical Institute (NTMI). Your certificate must be no more than six months old when you apply to DMT."
+      },
+      "certificate_validity_months": 6,
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "ntmi_book_medical",
+          "is_primary": true,
+          "label": {
+            "en": "Book NTMI medical"
+          }
+        },
+        {
+          "type": "external_link",
+          "link_id": "ntmi_medical_requirements",
+          "label": {
+            "en": "Check NTMI requirements"
+          }
+        }
+      ]
+    },
+    "register_with_dmt": {
+      "title": {
+        "en": "Register with DMT"
+      },
+      "details": {
+        "en": "Attend in person. Confirm the photo requirements for the office you plan to visit."
+      },
+      "path_notes": {
+        "direct": {
+          "en": "Choose New Driving Licence on the DMT appointment site."
+        },
+        "driving_school": {
+          "en": "Ask your school how it handles your DMT appointment."
+        }
+      },
+      "document_ids": [
+        "nic_or_passport",
+        "original_birth_certificate",
+        "ntmi_medical_certificate"
+      ],
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_book_appointment",
+          "is_primary": true,
+          "label": {
+            "en": "Book DMT appointment"
+          }
+        },
+        {
+          "type": "show_contact",
+          "contact_id": "dmt_werahera_licensing_office",
+          "label": {
+            "en": "Contact DMT"
+          }
+        }
+      ]
+    },
+    "check_fees": {
+      "title": {
+        "en": "Check what you’ll pay"
+      },
+      "details": {
+        "en": "Check the DMT fee for your vehicle classes. The medical assessment has a separate fee."
+      },
+      "path_notes": {
+        "direct": {
+          "en": "Allow for vehicle hire if you need it for the practical test."
+        },
+        "driving_school": {
+          "en": "Ask the school for its package price and which charges it includes."
+        }
+      },
+      "fee_ids": [
+        "dmt_licence_fee",
+        "ntmi_medical_fee"
+      ],
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_fee_schedule",
+          "label": {
+            "en": "View official DMT fees"
+          }
+        }
+      ]
+    },
+    "pass_written_test": {
+      "title": {
+        "en": "Pass the written test"
+      },
+      "details": {
+        "en": "If you pass, DMT issues a learner’s permit valid for up to 18 months."
+      },
+      "eligibility_ids": ["written_test_age"],
+      "learners_permit_validity_months": 18
+    },
+    "take_practical_test": {
+      "title": {
+        "en": "Practise and take the practical test"
+      },
+      "eligibility_ids": ["practical_test_age"],
+      "path_notes": {
+        "direct": {
+          "en": "Arrange a suitable vehicle for the trial and confirm the vehicle and insurance documents with DMT."
+        },
+        "driving_school": {
+          "en": "Confirm with the school which vehicle you’ll use and what to bring on test day."
+        }
+      }
+    },
+    "collect_driving_licence": {
+      "title": {
+        "en": "Get your driving licence"
+      },
+      "details": {
+        "en": "After passing the practical test, DMT issues or endorses a temporary paper driving licence so you can drive legally while your permanent card is printed. Under normal processing, the smart card is sent by registered post to your registered address (One-Day Service requires an eligible prior appointment at Werahera or a participating district office). Keep your temporary licence with you when driving and watch its expiry date—if your card has not arrived before it expires, contact or visit DMT with your NIC and temporary slip to check status or request an extension."
+      },
+      "path_notes": {
+        "direct": {
+          "en": "Before leaving the test centre, collect your temporary driving licence and confirm your postal address and the expiry date on the slip."
+        },
+        "driving_school": {
+          "en": "Confirm with your driving school when you will receive your temporary driving licence and verify the postal address on your application."
+        }
+      },
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_website",
+          "label": {
+            "en": "Visit DMT website"
+          }
+        },
+        {
+          "type": "show_contact",
+          "contact_id": "dmt_werahera_licensing_office",
+          "label": {
+            "en": "Contact DMT"
+          }
+        }
+      ]
+    }
+  },
+  "options": {
+    "temporary_tourist_permit": {
+      "title": {
+        "en": "Temporary permit for a visit"
+      },
+      "details": {
+        "en": "At Bandaranaike International Airport, take your documents to the DMT arrivals counter. Your foreign licence must have at least one year of validity remaining."
+      },
+      "document_ids": [
+        "foreign_driving_licence",
+        "valid_passport",
+        "visa_or_entry_permit",
+        "certified_english_translation"
+      ],
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "airport_tourist_driving_permit",
+          "is_primary": true,
+          "label": {
+            "en": "View airport permit requirements"
+          }
+        }
+      ]
+    },
+    "convert_foreign_licence": {
+      "title": {
+        "en": "Convert to a Sri Lankan licence"
+      },
+      "details": {
+        "en": "Check the DMT circular for your eligibility and vehicle class. For foreign nationals, a practical test is also required."
+      },
+      "document_ids": [
+        "one_year_sri_lanka_visa",
+        "ntmi_medical_certificate"
+      ],
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_foreign_licence_conversion",
+          "is_primary": true,
+          "label": {
+            "en": "View DMT conversion rules"
+          }
+        }
+      ]
+    }
+  },
+  "fees": {
+    "dmt_licence_fee": {
+      "name": {
+        "en": "DMT driving licence fee (varies by vehicle class)"
+      },
+      "currency": "LKR",
+      "amount_type": "varies",
+      "official_link_id": "dmt_fee_schedule"
+    },
+    "ntmi_medical_fee": {
+      "name": {
+        "en": "NTMI medical assessment fee"
+      },
+      "currency": "LKR",
+      "amount_type": "varies",
+      "official_link_id": "ntmi_medical_requirements"
+    }
+  },
+  "related_links": [
+    {
+      "type": "external_link",
+      "link_id": "dmt_add_heavy_vehicle",
+      "label": {
+        "en": "Add a heavy vehicle class"
+      }
+    }
+  ]
+}

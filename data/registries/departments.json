@@ -1,0 +1,35 @@
+{
+  "$schema": "../schemas/departments.schema.json",
+  "registry_info": {
+    "schema_version": "2.0.0",
+    "registry_type": "departments",
+    "last_verified_date": "2026-11-29"
+  },
+  "departments": {
+    "DMT": {
+      "name": {
+        "en": "Department of Motor Traffic"
+      }
+    },
+    "NTMI": {
+      "name": {
+        "en": "National Transport Medical Institute"
+      }
+    },
+    "AASL": {
+      "name": {
+        "en": "Airport and Aviation Services (Sri Lanka)"
+      }
+    },
+    "DRP": {
+      "name": {
+        "en": "Department for Registration of Persons"
+      }
+    },
+    "RGD": {
+      "name": {
+        "en": "Registrar General's Department"
+      }
+    }
+  }
+}

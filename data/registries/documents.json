@@ -1,0 +1,77 @@
+{
+  "$schema": "../schemas/documents.schema.json",
+  "registry_info": {
+    "schema_version": "2.0.0",
+    "registry_type": "documents",
+    "last_verified_date": "2026-11-29"
+  },
+  "required_documents": {
+    "nic_or_passport": {
+      "name": {
+        "en": "National Identity Card or valid passport that includes your NIC number"
+      },
+      "how_to_get": {
+        "related_service_id": "NIC_001",
+        "fallback_link_id": "drp_apply_nic",
+        "label": {
+          "en": "Apply for an NIC"
+        }
+      }
+    },
+    "original_birth_certificate": {
+      "name": {
+        "en": "Original birth certificate"
+      },
+      "how_to_get": {
+        "related_service_id": "RGD_001",
+        "fallback_link_id": "rgd_request_birth_certificate",
+        "label": {
+          "en": "Request a birth certificate copy"
+        }
+      }
+    },
+    "ntmi_medical_certificate": {
+      "name": {
+        "en": "NTMI medical certificate"
+      },
+      "validity_months": 6,
+      "how_to_get": {
+        "fallback_link_id": "ntmi_book_medical",
+        "label": {
+          "en": "Book NTMI medical"
+        }
+      }
+    },
+    "foreign_driving_licence": {
+      "name": {
+        "en": "Full foreign driving licence (at least 1 year of validity remaining)"
+      }
+    },
+    "valid_passport": {
+      "name": {
+        "en": "Valid passport"
+      }
+    },
+    "visa_or_entry_permit": {
+      "name": {
+        "en": "Sri Lankan visa or entry permit"
+      }
+    },
+    "certified_english_translation": {
+      "name": {
+        "en": "English translation certified by the relevant embassy"
+      },
+      "only_if": {
+        "en": "Required if the foreign licence is not in English"
+      }
+    },
+    "one_year_sri_lanka_visa": {
+      "name": {
+        "en": "Sri Lankan visa issued for at least one year"
+      },
+      "only_if": {
+        "en": "Required for foreign nationals"
+      }
+    }
+  }
+}

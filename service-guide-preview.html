@@ -1,0 +1,1769 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#22205a">
+  <title>Service guide</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 100%/1.55 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      color: #1b2040;
+      background: #f5f5fb;
+      --muted: #505570;
+      --border: #dce0ee;
+      --accent: #4935c2;
+      --accent-dark: #352498;
+      --soft: #f1eeff;
+      --marker: 2rem;
+      --gap: .65rem;
+      --panel-radius: 1.125rem;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 0, #e9e5ff, transparent 38rem);
+    }
+    body.is-dragging::after {
+      content: "Drop a service guide or registry JSON file to preview";
+      position: fixed;
+      inset: 1rem;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      border: 2px dashed var(--accent);
+      border-radius: 1.5rem;
+      background: rgba(245, 245, 251, .94);
+      color: var(--accent-dark);
+      font-size: 1.15rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1, h2, h3, h4 { line-height: 1.18; letter-spacing: -.025em; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent-dark); }
+    :focus-visible { outline: 3px solid #6749e1; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+
+    .shell { max-width: 52rem; margin: 0 auto; padding: 2.75rem 1.25rem 4rem; }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      padding: clamp(1.5rem, 5vw, 3rem);
+      border-radius: 1.625rem;
+      background: linear-gradient(122deg, #20204e 10%, #30226d 62%, #423193);
+      box-shadow: 0 16px 42px #221b611f;
+      color: #fff;
+    }
+    .hero::before, .hero::after {
+      position: absolute;
+      z-index: -1;
+      content: "";
+      border: 1px solid #ddd3ff44;
+      border-radius: 50%;
+      aspect-ratio: 1;
+    }
+    .hero::before {
+      width: 22rem;
+      inset: -9rem -6rem auto auto;
+      box-shadow: 0 0 0 1.9rem #e2d8ff10, 0 0 0 4rem #e2d8ff0c;
+    }
+    .hero::after { width: 10rem; inset: auto -4rem -6rem auto; }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: .75rem;
+      margin-bottom: .65rem;
+    }
+    .hero-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .45rem;
+    }
+    .category { color: #e2dbff; font-size: .85rem; font-weight: 650; }
+    .lang-bar { display: inline-flex; gap: .35rem; }
+    .pill-btn {
+      padding: .25rem .65rem;
+      border: 1px solid #d5cbff55;
+      border-radius: 999px;
+      background: #ffffff14;
+      color: #fff;
+      font-size: .82rem;
+      font-weight: 600;
+    }
+    .pill-btn:hover { background: #ffffff29; }
+    .pill-btn[aria-pressed="true"] {
+      background: #fff;
+      color: var(--accent-dark);
+      border-color: #fff;
+    }
+    h1 { max-width: 22ch; font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 700; }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); }
+    h3 { font-size: 1.04rem; }
+    h4 { font-size: .92rem; color: #2b2f4c; }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1rem;
+      margin-top: .95rem;
+      color: #d8d1ff;
+      font-size: .86rem;
+    }
+
+    .view {
+      margin-top: 1.1rem;
+      padding: clamp(1rem, 4vw, 2rem);
+      border: 1px solid #e2e3f0;
+      border-radius: 1.5rem;
+      background: #fff;
+      box-shadow: 0 12px 40px #26204c0a;
+    }
+    .view-header { display: grid; gap: .65rem; margin-bottom: 1.25rem; }
+    .overview { color: var(--muted); max-width: 65ch; }
+
+    .callout {
+      padding: .85rem 1rem;
+      border: 1px solid #dcd5ff;
+      border-radius: .9rem;
+      background: #faf9ff;
+      display: grid;
+      gap: .35rem;
+    }
+    .callout ul {
+      margin: 0;
+      padding-inline-start: 1.15rem;
+      color: var(--muted);
+      display: grid;
+      gap: .25rem;
+    }
+
+    .choice-list { display: grid; gap: .65rem; }
+    .choice {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: .85rem;
+      width: 100%;
+      min-height: 4.4rem;
+      padding: .95rem 1.1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--panel-radius);
+      background: #fff;
+      color: inherit;
+      text-align: start;
+    }
+    .choice:hover, .step-toggle:hover { background: #f8f7ff; }
+    .choice strong, .choice small { display: block; }
+    .choice strong { font-size: 1.04rem; }
+    .choice small { color: var(--muted); margin-top: .16rem; font-size: .925rem; }
+    .choice-arrow { font-size: 1.35rem; color: var(--accent); }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: .5rem;
+    }
+    .back, .text-btn {
+      min-height: 2.5rem;
+      padding: 0 .2rem;
+      border: 0;
+      background: transparent;
+      color: var(--accent-dark);
+      font-weight: 650;
+    }
+    .back:hover, .text-btn:hover { text-decoration: underline; }
+
+    .timeline {
+      display: grid;
+      gap: var(--gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .step {
+      display: grid;
+      grid-template-columns: var(--marker) minmax(0, 1fr);
+      gap: clamp(.65rem, 3vw, 1rem);
+      align-items: start;
+      position: relative;
+    }
+    .step:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      top: 1.65rem;
+      bottom: calc(-1.65rem - var(--gap));
+      inset-inline-start: calc((var(--marker) - 2px) / 2);
+      width: 2px;
+      background: var(--border);
+    }
+    .marker {
+      display: grid;
+      place-items: center;
+      z-index: 1;
+      width: var(--marker);
+      aspect-ratio: 1;
+      margin-top: .64rem;
+      border: 1px solid #c9c0ff;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--accent-dark);
+      font-size: .8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .step-card {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--panel-radius);
+      background: #fff;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .is-open .step-card { border-color: #c7bbff; background: #fbfaff; }
+    .step-toggle {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: .6rem;
+      width: 100%;
+      min-height: 3.25rem;
+      padding: .8rem .95rem;
+      border: 0;
+      border-radius: var(--panel-radius);
+      background: transparent;
+      color: inherit;
+      text-align: start;
+      font-weight: 675;
+      overflow-wrap: anywhere;
+    }
+    .chevron {
+      width: .55rem;
+      height: .55rem;
+      margin-inline: .2rem;
+      transform: translateY(-.12rem) rotate(45deg);
+      border: solid #575281;
+      border-width: 0 2px 2px 0;
+    }
+    [aria-expanded="true"] .chevron { transform: translateY(.12rem) rotate(225deg); }
+    .step-content { display: grid; gap: .85rem; padding: 0 .95rem .95rem; }
+    .step-content > p, .contact p { color: var(--muted); }
+    .note-box {
+      padding: .6rem .8rem;
+      border-inline-start: 3px solid var(--accent);
+      border-radius: 0 .6rem .6rem 0;
+      background: var(--soft);
+      color: #2b2658;
+      font-size: .93rem;
+    }
+
+    .info-block { display: grid; gap: .35rem; }
+    .item-list {
+      display: grid;
+      gap: .45rem;
+      margin: 0;
+      padding-inline-start: 1.2rem;
+      color: var(--muted);
+    }
+    .item-list li { padding-inline-start: .15rem; }
+    .doc-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; }
+    .doc-name { color: #1b2040; font-weight: 500; }
+    .doc-cond {
+      font-size: .82rem;
+      padding: .08rem .45rem;
+      border-radius: 999px;
+      background: #eef0f9;
+      color: #424869;
+    }
+    .inline-link {
+      font-size: .88rem;
+      font-weight: 650;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--accent-dark);
+      text-decoration: underline;
+      text-underline-offset: .18em;
+    }
+    .inline-link:hover { color: var(--accent); }
+    .fee-meta { font-size: .86rem; color: var(--muted); }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: start; gap: .45rem .85rem; }
+    .actions > * { max-width: 100%; }
+    .action {
+      display: inline-flex;
+      min-height: 2.5rem;
+      align-items: center;
+      gap: .4rem;
+      font-weight: 650;
+      text-underline-offset: .18em;
+      overflow-wrap: anywhere;
+    }
+    .action:hover { color: var(--accent); }
+    .action-primary, .load-button {
+      padding: .48rem .85rem;
+      border: 1px solid transparent;
+      border-radius: .65rem;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 650;
+    }
+    .action-primary:hover, .load-button:hover { background: var(--accent-dark); color: #fff; }
+
+    .contact, .sources {
+      flex: 0 0 100%;
+      min-width: 0;
+      padding: 0 .8rem;
+      border: 1px solid var(--border);
+      border-radius: .85rem;
+      background: #fff;
+    }
+    .contact summary, .sources summary {
+      min-height: 2.75rem;
+      padding: .57rem 0;
+      cursor: pointer;
+      color: var(--accent-dark);
+      font-weight: 650;
+    }
+    .contact-content, .sources-list { display: grid; gap: .4rem; padding-bottom: .75rem; }
+    .contact-dept { font-size: .84rem; color: var(--muted); }
+    .action-with-note { display: grid; gap: .1rem; }
+    .action-with-note p { font-size: .84rem; color: var(--muted); }
+    .guide-footer { display: grid; gap: .85rem; margin-top: 1.1rem; }
+    .sources-list { margin: 0; padding-inline-start: 1.15rem; font-size: .9rem; }
+    .sources-list a { overflow-wrap: anywhere; }
+
+    .status { display: grid; gap: .75rem; }
+    .status .load-button { justify-self: start; min-height: 2.75rem; }
+    .status-hint { color: var(--muted); font-size: .9rem; }
+
+    @media (max-width: 35rem) {
+      .shell { padding: .75rem .65rem 2rem; }
+      .hero { border-radius: 1.25rem; }
+      .view { margin-top: .7rem; border-radius: 1.15rem; }
+      .step-content { padding-inline: .7rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="hero-top">
+        <p class="category" id="category" hidden></p>
+        <div class="hero-controls">
+          <div class="lang-bar" id="lang-bar" role="group" aria-label="Language" hidden></div>
+          <button class="pill-btn" id="switch-file" type="button">Load JSON</button>
+        </div>
+      </div>
+      <h1 id="title">Service guide</h1>
+      <div class="hero-meta" id="hero-meta" hidden></div>
+    </header>
+
+    <section class="view" id="view" aria-label="Guide">
+      <div class="status" id="status">
+        <p id="status-message" role="status">Loading service guide…</p>
+        <p class="status-hint" id="status-hint" hidden>You can drag and drop any v2 service guide JSON (plus optional registry files) anywhere on this page.</p>
+        <button class="load-button" id="choose-file" type="button" hidden>Open guide JSON</button>
+      </div>
+      <input id="guide-file" type="file" accept=".json,application/json" multiple hidden>
+      <div id="paths" hidden></div>
+      <div id="guide" hidden></div>
+    </section>
+  </main>
+
+  <script id="embedded-guide" type="application/json">
+{
+  "service_info": {
+    "schema_version": "2.0.0",
+    "service_id": "DMT_001",
+    "department_id": "DMT",
+    "category": "driving_services",
+    "service_type": "new_application",
+    "status": "published",
+    "last_verified_date": "2026-11-29",
+    "default_language": "en",
+    "available_languages": ["en"],
+    "display_settings": {
+      "read_only": true,
+      "show_completion_checkboxes": false
+    }
+  },
+  "title": {
+    "en": "How to get a driving licence"
+  },
+  "search_keywords": {
+    "en": [
+      "Driving licence",
+      "Driver's license",
+      "New driving licence",
+      "DMT licence",
+      "Foreign driving permit"
+    ]
+  },
+  "eligibility_requirements": {
+    "written_test_age": {
+      "vehicle_class": "light_vehicle",
+      "minimum_age_years": 17,
+      "description": {
+        "en": "Minimum age 17 to sit the written test for light vehicles."
+      }
+    },
+    "practical_test_age": {
+      "vehicle_class": "light_vehicle",
+      "minimum_age_years": 18,
+      "minimum_learners_permit_months": 3,
+      "description": {
+        "en": "Minimum age 18 and at least 3 months holding a learner’s permit to take the practical test."
+      }
+    }
+  },
+  "application_paths": [
+    {
+      "id": "direct",
+      "display_style": "numbered_steps",
+      "label": {
+        "en": "Apply directly"
+      },
+      "description": {
+        "en": "Get your first light vehicle licence through the Department of Motor Traffic (DMT)."
+      },
+      "overview_id": "first_time_licence",
+      "eligibility_ids": ["written_test_age", "practical_test_age"],
+      "step_ids": [
+        "get_medical_certificate",
+        "register_with_dmt",
+        "check_fees",
+        "pass_written_test",
+        "take_practical_test",
+        "collect_driving_licence"
+      ]
+    },
+    {
+      "id": "driving_school",
+      "display_style": "numbered_steps",
+      "label": {
+        "en": "Use a driving school"
+      },
+      "description": {
+        "en": "Get help with your first licence application, lessons and the trial vehicle."
+      },
+      "overview_id": "first_time_licence",
+      "eligibility_ids": ["written_test_age", "practical_test_age"],
+      "step_ids": [
+        "choose_driving_school",
+        "get_medical_certificate",
+        "register_with_dmt",
+        "check_fees",
+        "pass_written_test",
+        "take_practical_test",
+        "collect_driving_licence"
+      ]
+    },
+    {
+      "id": "foreign_licence",
+      "display_style": "option_cards",
+      "label": {
+        "en": "I have a foreign driving licence"
+      },
+      "description": {
+        "en": "Check temporary permit and conversion options."
+      },
+      "overview_id": "foreign_licence",
+      "option_ids": [
+        "temporary_tourist_permit",
+        "convert_foreign_licence"
+      ]
+    }
+  ],
+  "path_overviews": {
+    "first_time_licence": {
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_licence_requirements",
+          "label": {
+            "en": "Official DMT requirements"
+          }
+        }
+      ]
+    },
+    "foreign_licence": {
+      "text": {
+        "en": "Choose the option that matches your stay in Sri Lanka."
+      }
+    }
+  },
+  "steps": {
+    "choose_driving_school": {
+      "title": {
+        "en": "Choose a registered driving school"
+      },
+      "details": {
+        "en": "Ask what the package covers, including lessons, help with registration and use of the school vehicle for the practical test."
+      }
+    },
+    "get_medical_certificate": {
+      "title": {
+        "en": "Get your medical certificate"
+      },
+      "details": {
+        "en": "Book a medical assessment with the National Transport Medical Institute (NTMI). Your certificate must be no more than six months old when you apply to DMT."
+      },
+      "certificate_validity_months": 6,
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "ntmi_book_medical",
+          "is_primary": true,
+          "label": {
+            "en": "Book NTMI medical"
+          }
+        },
+        {
+          "type": "external_link",
+          "link_id": "ntmi_medical_requirements",
+          "label": {
+            "en": "Check NTMI requirements"
+          }
+        }
+      ]
+    },
+    "register_with_dmt": {
+      "title": {
+        "en": "Register with DMT"
+      },
+      "details": {
+        "en": "Attend in person. Confirm the photo requirements for the office you plan to visit."
+      },
+      "path_notes": {
+        "direct": {
+          "en": "Choose New Driving Licence on the DMT appointment site."
+        },
+        "driving_school": {
+          "en": "Ask your school how it handles your DMT appointment."
+        }
+      },
+      "document_ids": [
+        "nic_or_passport",
+        "original_birth_certificate",
+        "ntmi_medical_certificate"
+      ],
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_book_appointment",
+          "is_primary": true,
+          "label": {
+            "en": "Book DMT appointment"
+          }
+        },
+        {
+          "type": "show_contact",
+          "contact_id": "dmt_werahera_licensing_office",
+          "label": {
+            "en": "Contact DMT"
+          }
+        }
+      ]
+    },
+    "check_fees": {
+      "title": {
+        "en": "Check what you’ll pay"
+      },
+      "details": {
+        "en": "Check the DMT fee for your vehicle classes. The medical assessment has a separate fee."
+      },
+      "path_notes": {
+        "direct": {
+          "en": "Allow for vehicle hire if you need it for the practical test."
+        },
+        "driving_school": {
+          "en": "Ask the school for its package price and which charges it includes."
+        }
+      },
+      "fee_ids": ["dmt_licence_fee", "ntmi_medical_fee"],
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_fee_schedule",
+          "label": {
+            "en": "View official DMT fees"
+          }
+        }
+      ]
+    },
+    "pass_written_test": {
+      "title": {
+        "en": "Pass the written test"
+      },
+      "details": {
+        "en": "If you pass, DMT issues a learner’s permit valid for up to 18 months."
+      },
+      "eligibility_ids": ["written_test_age"],
+      "learners_permit_validity_months": 18
+    },
+    "take_practical_test": {
+      "title": {
+        "en": "Practise and take the practical test"
+      },
+      "eligibility_ids": ["practical_test_age"],
+      "path_notes": {
+        "direct": {
+          "en": "Arrange a suitable vehicle for the trial and confirm the vehicle and insurance documents with DMT."
+        },
+        "driving_school": {
+          "en": "Confirm with the school which vehicle you’ll use and what to bring on test day."
+        }
+      }
+    },
+    "collect_driving_licence": {
+      "title": {
+        "en": "Get your driving licence"
+      },
+      "details": {
+        "en": "After passing the practical test, DMT issues or endorses a temporary paper driving licence so you can drive legally while your permanent card is printed. Under normal processing, the smart card is sent by registered post to your registered address (One-Day Service requires an eligible prior appointment at Werahera or a participating district office). Keep your temporary licence with you when driving and watch its expiry date—if your card has not arrived before it expires, contact or visit DMT with your NIC and temporary slip to check status or request an extension."
+      },
+      "path_notes": {
+        "direct": {
+          "en": "Before leaving the test centre, collect your temporary driving licence and confirm your postal address and the expiry date on the slip."
+        },
+        "driving_school": {
+          "en": "Confirm with your driving school when you will receive your temporary driving licence and verify the postal address on your application."
+        }
+      },
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_website",
+          "label": {
+            "en": "Visit DMT website"
+          }
+        },
+        {
+          "type": "show_contact",
+          "contact_id": "dmt_werahera_licensing_office",
+          "label": {
+            "en": "Contact DMT"
+          }
+        }
+      ]
+    }
+  },
+  "options": {
+    "temporary_tourist_permit": {
+      "title": {
+        "en": "Temporary permit for a visit"
+      },
+      "details": {
+        "en": "At Bandaranaike International Airport, take your documents to the DMT arrivals counter. Your foreign licence must have at least one year of validity remaining."
+      },
+      "document_ids": [
+        "foreign_driving_licence",
+        "valid_passport",
+        "visa_or_entry_permit",
+        "certified_english_translation"
+      ],
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "airport_tourist_driving_permit",
+          "is_primary": true,
+          "label": {
+            "en": "View airport permit requirements"
+          }
+        }
+      ]
+    },
+    "convert_foreign_licence": {
+      "title": {
+        "en": "Convert to a Sri Lankan licence"
+      },
+      "details": {
+        "en": "Check the DMT circular for your eligibility and vehicle class. For foreign nationals, a practical test is also required."
+      },
+      "document_ids": [
+        "one_year_sri_lanka_visa",
+        "ntmi_medical_certificate"
+      ],
+      "actions": [
+        {
+          "type": "external_link",
+          "link_id": "dmt_foreign_licence_conversion",
+          "is_primary": true,
+          "label": {
+            "en": "View DMT conversion rules"
+          }
+        }
+      ]
+    }
+  },
+  "required_documents": {
+    "nic_or_passport": {
+      "name": {
+        "en": "National Identity Card or valid passport that includes your NIC number"
+      },
+      "how_to_get": {
+        "related_service_id": "NIC_001",
+        "fallback_link_id": "drp_apply_nic",
+        "label": {
+          "en": "Apply for an NIC"
+        }
+      }
+    },
+    "original_birth_certificate": {
+      "name": {
+        "en": "Original birth certificate"
+      },
+      "how_to_get": {
+        "related_service_id": "RGD_001",
+        "fallback_link_id": "rgd_request_birth_certificate",
+        "label": {
+          "en": "Request a birth certificate copy"
+        }
+      }
+    },
+    "ntmi_medical_certificate": {
+      "name": {
+        "en": "NTMI medical certificate"
+      },
+      "validity_months": 6,
+      "how_to_get": {
+        "fallback_link_id": "ntmi_book_medical",
+        "label": {
+          "en": "Book NTMI medical"
+        }
+      }
+    },
+    "foreign_driving_licence": {
+      "name": {
+        "en": "Full foreign driving licence (at least 1 year of validity remaining)"
+      }
+    },
+    "valid_passport": {
+      "name": {
+        "en": "Valid passport"
+      }
+    },
+    "visa_or_entry_permit": {
+      "name": {
+        "en": "Sri Lankan visa or entry permit"
+      }
+    },
+    "certified_english_translation": {
+      "name": {
+        "en": "English translation certified by the relevant embassy"
+      },
+      "only_if": {
+        "en": "Required if the foreign licence is not in English"
+      }
+    },
+    "one_year_sri_lanka_visa": {
+      "name": {
+        "en": "Sri Lankan visa issued for at least one year"
+      },
+      "only_if": {
+        "en": "Required for foreign nationals"
+      }
+    }
+  },
+  "fees": {
+    "dmt_licence_fee": {
+      "name": {
+        "en": "DMT driving licence fee (varies by vehicle class)"
+      },
+      "currency": "LKR",
+      "amount_type": "varies",
+      "official_link_id": "dmt_fee_schedule"
+    },
+    "ntmi_medical_fee": {
+      "name": {
+        "en": "NTMI medical assessment fee"
+      },
+      "currency": "LKR",
+      "amount_type": "varies",
+      "official_link_id": "ntmi_medical_requirements"
+    }
+  },
+  "office_contacts": {
+    "dmt_werahera_licensing_office": {
+      "department_id": "DMT",
+      "office_name": {
+        "en": "Werahera Driving Licence Section"
+      },
+      "source_link_id": "dmt_website",
+      "contact_methods": [
+        {
+          "type": "phone",
+          "phone_number": "+94112518926",
+          "label": {
+            "en": "Call +94 11 251 8926"
+          }
+        },
+        {
+          "type": "phone",
+          "phone_number": "+94112518950",
+          "label": {
+            "en": "Call +94 11 251 8950"
+          }
+        },
+        {
+          "type": "whatsapp",
+          "phone_number": "+94786490500",
+          "url": "https://wa.me/94786490500",
+          "label": {
+            "en": "WhatsApp 078 649 0500"
+          },
+          "working_hours": {
+            "days": ["MON", "TUE", "WED", "THU", "FRI"],
+            "opens": "09:00",
+            "closes": "16:00",
+            "timezone": "Asia/Colombo"
+          },
+          "note": {
+            "en": "Available for driving licence issues on weekdays, 9 am–4 pm Sri Lanka time."
+          }
+        },
+        {
+          "type": "external_link",
+          "link_id": "dmt_district_offices",
+          "label": {
+            "en": "Find a district office"
+          }
+        }
+      ]
+    }
+  },
+  "related_links": [
+    {
+      "type": "external_link",
+      "link_id": "dmt_add_heavy_vehicle",
+      "label": {
+        "en": "Add a heavy vehicle class"
+      }
+    }
+  ],
+  "departments": {
+    "DMT": {
+      "name": {
+        "en": "Department of Motor Traffic"
+      }
+    },
+    "NTMI": {
+      "name": {
+        "en": "National Transport Medical Institute"
+      }
+    },
+    "AASL": {
+      "name": {
+        "en": "Airport and Aviation Services (Sri Lanka)"
+      }
+    },
+    "DRP": {
+      "name": {
+        "en": "Department for Registration of Persons"
+      }
+    },
+    "RGD": {
+      "name": {
+        "en": "Registrar General's Department"
+      }
+    }
+  },
+  "official_links": {
+    "dmt_website": {
+      "department_id": "DMT",
+      "is_official": true,
+      "url": "https://dmt.gov.lk/index.php?lang=en"
+    },
+    "dmt_licence_requirements": {
+      "department_id": "DMT",
+      "is_official": true,
+      "url": "https://dmt.gov.lk/index.php?catid=12&id=48&itemid=164&lang=en&option=com_content&view=article"
+    },
+    "dmt_book_appointment": {
+      "department_id": "DMT",
+      "is_official": true,
+      "url": "https://dmtappointments.dmt.gov.lk/"
+    },
+    "dmt_fee_schedule": {
+      "department_id": "DMT",
+      "is_official": true,
+      "url": "https://dmt.gov.lk/index.php?Itemid=170&id=85&lang=en&option=com_content&view=article"
+    },
+    "dmt_foreign_licence_conversion": {
+      "department_id": "DMT",
+      "is_official": true,
+      "url": "https://dmt.gov.lk/index.php?catid=12&id=53&itemid=169&lang=en&option=com_content&view=article"
+    },
+    "dmt_district_offices": {
+      "department_id": "DMT",
+      "is_official": true,
+      "url": "https://dmt.gov.lk/index.php?id=19&lang=en&option=com_content&view=article"
+    },
+    "dmt_add_heavy_vehicle": {
+      "department_id": "DMT",
+      "is_official": true,
+      "url": "https://dmt.gov.lk/index.php?Itemid=167&id=51&lang=en&option=com_content&view=article"
+    },
+    "ntmi_book_medical": {
+      "department_id": "NTMI",
+      "is_official": true,
+      "url": "https://appointment.ntmi.lk/"
+    },
+    "ntmi_medical_requirements": {
+      "department_id": "NTMI",
+      "is_official": true,
+      "url": "https://ntmi.lk/services/"
+    },
+    "airport_tourist_driving_permit": {
+      "department_id": "AASL",
+      "is_official": true,
+      "url": "https://www.airport.lk/services/Driving"
+    },
+    "drp_apply_nic": {
+      "department_id": "DRP",
+      "is_official": true,
+      "url": "https://drp.gov.lk/en/normal.php"
+    },
+    "rgd_request_birth_certificate": {
+      "department_id": "RGD",
+      "is_official": true,
+      "url": "https://rgd.gov.lk/web/index.php/en/e-services/e-bmd/request-certified-copies-of-birth-marriage-and-death-certificates-online"
+    }
+  }
+}
+  </script>
+
+  <script>
+    const AUTO_CANDIDATES = [
+      'data/services/driving_services/DMT_001.json',
+      'DMT_001.json',
+      'driving-licence-guide.example.json'
+    ];
+    const REGISTRY_SPECS = [
+      { path: 'data/registries/departments.json', type: 'departments', key: 'departments' },
+      { path: 'data/registries/office_contacts.json', type: 'office_contacts', key: 'office_contacts' },
+      { path: 'data/registries/documents.json', type: 'documents', key: 'required_documents' },
+      { path: 'data/registries/official_sources.json', type: 'official_sources', key: 'official_links' }
+    ];
+    const LANG_LABELS = { en: 'English', si: 'සිංහල', ta: 'தமிழ்' };
+
+    const titleEl = document.querySelector('#title');
+    const categoryEl = document.querySelector('#category');
+    const langBarEl = document.querySelector('#lang-bar');
+    const heroMetaEl = document.querySelector('#hero-meta');
+    const pathsEl = document.querySelector('#paths');
+    const guideEl = document.querySelector('#guide');
+    const statusEl = document.querySelector('#status');
+    const statusMessageEl = document.querySelector('#status-message');
+    const statusHintEl = document.querySelector('#status-hint');
+    const chooseFileBtn = document.querySelector('#choose-file');
+    const switchFileBtn = document.querySelector('#switch-file');
+    const fileInput = document.querySelector('#guide-file');
+
+    let data = null;
+    let currentServiceDoc = null;
+    let currentServiceSource = '';
+    let currentLang = 'en';
+    let activePathId = null;
+    let sourceLabel = '';
+    let embeddedFallbackDoc = null;
+    let registriesAttempted = false;
+    const loadedRegistries = {
+      departments: null,
+      office_contacts: null,
+      required_documents: null,
+      official_links: null
+    };
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    function getRecord(map, id) {
+      return map && typeof id === 'string' && Object.hasOwn(map, id) ? map[id] : undefined;
+    }
+
+    function t(localized) {
+      if (!localized || typeof localized !== 'object') return '';
+      const fallback = data?.service_info?.default_language || 'en';
+      if (typeof localized[currentLang] === 'string' && localized[currentLang].trim()) {
+        return localized[currentLang];
+      }
+      if (typeof localized[fallback] === 'string' && localized[fallback].trim()) {
+        return localized[fallback];
+      }
+      const first = Object.values(localized).find(v => typeof v === 'string' && v.trim());
+      return first || '';
+    }
+
+    function safeHttpUrl(raw) {
+      if (typeof raw !== 'string') return undefined;
+      try {
+        const parsed = new URL(raw);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+      } catch {
+        return undefined;
+      }
+      return undefined;
+    }
+
+    function resolveLinkUrl(linkId) {
+      const linkObj = getRecord(data.official_links, linkId);
+      return safeHttpUrl(linkObj?.url);
+    }
+
+    function departmentName(deptId) {
+      const dept = getRecord(data.departments, deptId);
+      return t(dept?.name) || deptId || '';
+    }
+
+    function formatCategory(raw) {
+      if (typeof raw !== 'string' || !raw) return '';
+      const words = raw.replaceAll('_', ' ');
+      return words.charAt(0).toUpperCase() + words.slice(1);
+    }
+
+    function renderActions(actions, allowContacts = true) {
+      const list = el('div', 'actions');
+      for (const action of actions ?? []) {
+        if (action.type === 'show_contact' && allowContacts) {
+          const contact = getRecord(data.office_contacts, action.contact_id);
+          if (!contact) continue;
+          const disclosure = el('details', 'contact');
+          const summary = el('summary', '', t(action.label) || 'Contact office');
+          const body = el('div', 'contact-content');
+          body.append(el('h3', '', t(contact.office_name)));
+          const dept = departmentName(contact.department_id);
+          if (dept) body.append(el('p', 'contact-dept', dept));
+          body.append(renderContactMethods(contact.contact_methods));
+          disclosure.append(summary, body);
+          list.append(disclosure);
+          continue;
+        }
+
+        if (action.type === 'external_link') {
+          const href = resolveLinkUrl(action.link_id);
+          if (!href) continue;
+          const anchor = el('a', action.is_primary ? 'action action-primary' : 'action', t(action.label) || href);
+          anchor.href = href;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          list.append(anchor);
+        }
+      }
+      return list;
+    }
+
+    function renderContactMethods(methods) {
+      const list = el('div', 'actions');
+      for (const method of methods ?? []) {
+        let href;
+        let isExternal = false;
+
+        if (method.type === 'phone' && /^\+[1-9]\d{1,14}$/.test(method.phone_number || '')) {
+          href = 'tel:' + method.phone_number;
+        } else if (method.type === 'whatsapp') {
+          href = safeHttpUrl(method.url) ||
+            (/^\+[1-9]\d{1,14}$/.test(method.phone_number || '')
+              ? 'https://wa.me/' + method.phone_number.slice(1)
+              : undefined);
+          isExternal = true;
+        } else if (method.type === 'external_link') {
+          href = resolveLinkUrl(method.link_id);
+          isExternal = true;
+        }
+
+        if (!href) continue;
+        const anchor = el('a', 'action', t(method.label) || href);
+        anchor.href = href;
+        if (isExternal) {
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+        }
+
+        const noteText = t(method.note);
+        if (noteText) {
+          const wrap = el('div', 'action-with-note');
+          wrap.append(anchor, el('p', '', noteText));
+          list.append(wrap);
+        } else {
+          list.append(anchor);
+        }
+      }
+      return list;
+    }
+
+    function renderEligibilityBox(ids, headingText) {
+      const rules = (ids ?? [])
+        .map(id => getRecord(data.eligibility_requirements, id))
+        .filter(Boolean);
+      if (!rules.length) return null;
+
+      const box = el('div', 'callout');
+      if (headingText) box.append(el('h4', '', headingText));
+      const ul = el('ul');
+      for (const rule of rules) {
+        const desc = t(rule.description);
+        if (desc) ul.append(el('li', '', desc));
+      }
+      if (!ul.childElementCount) return null;
+      box.append(ul);
+      return box;
+    }
+
+    function renderDocumentsBlock(documentIds, currentStepIds, jumpToStep) {
+      const docs = (documentIds ?? [])
+        .map(id => ({ id, doc: getRecord(data.required_documents, id) }))
+        .filter(item => item.doc);
+      if (!docs.length) return null;
+
+      const wrap = el('div', 'info-block');
+      wrap.append(el('h4', '', 'Documents to bring'));
+      const ul = el('ul', 'item-list');
+
+      for (const { doc } of docs) {
+        const li = el('li');
+        const line = el('div', 'doc-line');
+        line.append(el('span', 'doc-name', t(doc.name)));
+
+        const cond = t(doc.only_if);
+        if (cond) line.append(el('span', 'doc-cond', cond));
+
+        if (doc.how_to_get) {
+          const label = t(doc.how_to_get.label) || 'How to get this';
+          if (doc.how_to_get.step_id && currentStepIds.includes(doc.how_to_get.step_id)) {
+            const btn = el('button', 'inline-link', label);
+            btn.type = 'button';
+            btn.addEventListener('click', () => jumpToStep(doc.how_to_get.step_id));
+            line.append(btn);
+          } else {
+            const href = resolveLinkUrl(doc.how_to_get.fallback_link_id);
+            if (href) {
+              const link = el('a', 'inline-link', label);
+              link.href = href;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              if (doc.how_to_get.related_service_id) {
+                link.title = 'Related guide: ' + doc.how_to_get.related_service_id;
+              }
+              line.append(link);
+            }
+          }
+        }
+
+        li.append(line);
+        ul.append(li);
+      }
+
+      wrap.append(ul);
+      return wrap;
+    }
+
+    function renderFeesBlock(feeIds) {
+      const fees = (feeIds ?? [])
+        .map(id => getRecord(data.fees, id))
+        .filter(Boolean);
+      if (!fees.length) return null;
+
+      const wrap = el('div', 'info-block');
+      wrap.append(el('h4', '', 'Applicable fees'));
+      const ul = el('ul', 'item-list');
+
+      for (const fee of fees) {
+        const li = el('li');
+        const line = el('div', 'doc-line');
+        line.append(el('span', 'doc-name', t(fee.name)));
+
+        const metaParts = [];
+        if (fee.amount != null && fee.currency) {
+          metaParts.push(fee.currency + ' ' + Number(fee.amount).toLocaleString());
+        } else if (fee.amount_type === 'varies') {
+          metaParts.push((fee.currency ? fee.currency + ' · ' : '') + 'Varies');
+        }
+        if (metaParts.length) line.append(el('span', 'fee-meta', '(' + metaParts.join(' ') + ')'));
+
+        const href = resolveLinkUrl(fee.official_link_id);
+        if (href) {
+          const link = el('a', 'inline-link', 'Official source');
+          link.href = href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          line.append(link);
+        }
+
+        li.append(line);
+        ul.append(li);
+      }
+
+      wrap.append(ul);
+      return wrap;
+    }
+
+    function collectReferencedLinkIds(doc) {
+      const linkIds = new Set(doc._ownLinkIds ?? []);
+      const contactIds = new Set();
+      const documentIds = new Set();
+
+      const scanActions = actions => {
+        for (const action of actions ?? []) {
+          if (action?.type === 'external_link' && typeof action.link_id === 'string') {
+            linkIds.add(action.link_id);
+          } else if (action?.type === 'show_contact' && typeof action.contact_id === 'string') {
+            contactIds.add(action.contact_id);
+          }
+        }
+      };
+
+      const scanEntries = entries => {
+        for (const entry of Object.values(entries ?? {})) {
+          if (!entry || typeof entry !== 'object') continue;
+          scanActions(entry.actions);
+          for (const docId of entry.document_ids ?? []) {
+            if (typeof docId === 'string') documentIds.add(docId);
+          }
+          for (const feeId of entry.fee_ids ?? []) {
+            const fee = getRecord(doc.fees, feeId);
+            if (typeof fee?.official_link_id === 'string') linkIds.add(fee.official_link_id);
+          }
+        }
+      };
+
+      scanActions(doc.related_links);
+      for (const overview of Object.values(doc.path_overviews ?? {})) {
+        scanActions(overview?.actions);
+      }
+      scanEntries(doc.steps);
+      scanEntries(doc.options);
+
+      for (const fee of Object.values(doc.fees ?? {})) {
+        if (typeof fee?.official_link_id === 'string') linkIds.add(fee.official_link_id);
+      }
+      for (const docId of documentIds) {
+        const reqDoc = getRecord(doc.required_documents, docId);
+        if (typeof reqDoc?.how_to_get?.fallback_link_id === 'string') {
+          linkIds.add(reqDoc.how_to_get.fallback_link_id);
+        }
+      }
+      for (const contactId of contactIds) {
+        const contact = getRecord(doc.office_contacts, contactId);
+        if (!contact) continue;
+        if (typeof contact.source_link_id === 'string') linkIds.add(contact.source_link_id);
+        for (const method of contact.contact_methods ?? []) {
+          if (method?.type === 'external_link' && typeof method.link_id === 'string') {
+            linkIds.add(method.link_id);
+          }
+        }
+      }
+
+      return linkIds;
+    }
+
+    function renderOfficialSourcesFooter() {
+      const referencedIds = data._usesSharedOfficialRegistry ? collectReferencedLinkIds(data) : null;
+      const entries = Object.entries(data.official_links ?? {})
+        .filter(([id, obj]) => (
+          obj &&
+          obj.is_official !== false &&
+          safeHttpUrl(obj.url) &&
+          (!referencedIds || referencedIds.has(id))
+        ));
+      if (!entries.length) return null;
+
+      const details = el('details', 'sources');
+      details.append(el('summary', '', `Official sources (${entries.length})`));
+      const ul = el('ul', 'sources-list');
+      for (const [id, obj] of entries) {
+        const li = el('li');
+        const dept = departmentName(obj.department_id);
+        const a = el('a', '', id.replaceAll('_', ' '));
+        a.href = obj.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        if (dept) {
+          li.append(el('strong', '', dept + ': '), a);
+        } else {
+          li.append(a);
+        }
+        ul.append(li);
+      }
+      details.append(ul);
+      return details;
+    }
+
+    function renderCard(entry, pathId, index, currentStepIds, jumpToStep) {
+      const card = el('div', 'step-card');
+      const heading = el('h3');
+      const button = el('button', 'step-toggle');
+      const name = el('span', '', t(entry.title));
+      const chevron = el('span', 'chevron');
+      const content = el('div', 'step-content');
+
+      button.type = 'button';
+      button.setAttribute('aria-expanded', 'false');
+      content.id = 'panel-' + pathId + '-' + index;
+      content.hidden = true;
+      button.setAttribute('aria-controls', content.id);
+      chevron.setAttribute('aria-hidden', 'true');
+      button.append(name, chevron);
+      heading.append(button);
+      card.append(heading, content);
+
+      const details = t(entry.details);
+      if (details) content.append(el('p', '', details));
+
+      const eligibilityBox = renderEligibilityBox(entry.eligibility_ids, 'Eligibility');
+      if (eligibilityBox) content.append(eligibilityBox);
+
+      const pathNote = t(getRecord(entry.path_notes, pathId));
+      if (pathNote) content.append(el('p', 'note-box', pathNote));
+
+      const docsBlock = renderDocumentsBlock(entry.document_ids, currentStepIds, jumpToStep);
+      if (docsBlock) content.append(docsBlock);
+
+      const feesBlock = renderFeesBlock(entry.fee_ids);
+      if (feesBlock) content.append(feesBlock);
+
+      if (entry.actions?.length) {
+        const actionsNode = renderActions(entry.actions);
+        if (actionsNode.childElementCount) content.append(actionsNode);
+      }
+
+      return { card, button, content };
+    }
+
+    function showPath(path, triggerButton) {
+      activePathId = path.id;
+      const isNumbered = path.display_style === 'numbered_steps';
+      const ids = isNumbered ? (path.step_ids ?? []) : (path.option_ids ?? []);
+      const records = isNumbered ? data.steps : data.options;
+      const overview = getRecord(data.path_overviews, path.overview_id);
+
+      const header = el('div', 'view-header');
+      const topRow = el('div', 'header-row');
+      const back = el('button', 'back', '← Change application path');
+      back.type = 'button';
+      back.addEventListener('click', () => {
+        activePathId = null;
+        guideEl.hidden = true;
+        pathsEl.hidden = false;
+        triggerButton?.focus();
+      });
+
+      const expandAllBtn = el('button', 'text-btn', 'Expand all');
+      expandAllBtn.type = 'button';
+      topRow.append(back, expandAllBtn);
+
+      const heading = el('h2', '', t(path.label));
+      heading.tabIndex = -1;
+      header.append(topRow, heading);
+
+      const overviewText = t(overview?.text);
+      if (overviewText) header.append(el('p', 'overview', overviewText));
+
+      const pathEligibility = renderEligibilityBox(path.eligibility_ids, 'Eligibility requirements');
+      if (pathEligibility) header.append(pathEligibility);
+
+      const list = el(isNumbered ? 'ol' : 'div', isNumbered ? 'timeline' : 'choice-list');
+      if (isNumbered) list.setAttribute('aria-label', 'Application steps');
+
+      const openSet = new Set(isNumbered && ids.length ? [ids[0]] : []);
+      const cardRefs = new Map();
+
+      function syncExpandState() {
+        for (const [id, ref] of cardRefs) {
+          const isOpen = openSet.has(id);
+          ref.row.classList.toggle('is-open', isOpen);
+          ref.button.setAttribute('aria-expanded', String(isOpen));
+          ref.content.hidden = !isOpen;
+        }
+        const allOpen = openSet.size === ids.length && ids.length > 0;
+        expandAllBtn.textContent = allOpen ? 'Collapse all' : 'Expand all';
+      }
+
+      function jumpToStep(targetStepId) {
+        const ref = cardRefs.get(targetStepId);
+        if (!ref) return;
+        openSet.add(targetStepId);
+        syncExpandState();
+        ref.row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        ref.button.focus({ preventScroll: true });
+      }
+
+      expandAllBtn.addEventListener('click', () => {
+        if (openSet.size === ids.length) {
+          openSet.clear();
+        } else {
+          ids.forEach(id => openSet.add(id));
+        }
+        syncExpandState();
+      });
+
+      ids.forEach((id, index) => {
+        const entry = getRecord(records, id);
+        if (!entry) return;
+        const row = el(isNumbered ? 'li' : 'div', isNumbered ? 'step' : '');
+        if (isNumbered) {
+          const marker = el('span', 'marker', String(index + 1));
+          marker.setAttribute('aria-hidden', 'true');
+          row.append(marker);
+        }
+        const ui = renderCard(entry, path.id, index, isNumbered ? ids : [], jumpToStep);
+        ui.button.addEventListener('click', () => {
+          if (openSet.has(id)) openSet.delete(id);
+          else openSet.add(id);
+          syncExpandState();
+        });
+        row.append(ui.card);
+        list.append(row);
+        cardRefs.set(id, { row, ...ui });
+      });
+
+      guideEl.replaceChildren(header, list);
+
+      const footer = el('div', 'guide-footer');
+      if (overview?.actions?.length) {
+        const overviewActions = renderActions(overview.actions);
+        if (overviewActions.childElementCount) footer.append(overviewActions);
+      }
+      const sourcesFooter = renderOfficialSourcesFooter();
+      if (sourcesFooter) footer.append(sourcesFooter);
+      if (footer.childElementCount) guideEl.append(footer);
+
+      syncExpandState();
+      pathsEl.hidden = true;
+      guideEl.hidden = false;
+      heading.focus();
+    }
+
+    function renderLanguageBar() {
+      const langs = Array.isArray(data.service_info?.available_languages)
+        ? data.service_info.available_languages
+        : ['en'];
+      langBarEl.replaceChildren();
+      if (langs.length <= 1) {
+        langBarEl.hidden = true;
+        return;
+      }
+      for (const code of langs) {
+        const btn = el('button', 'pill-btn', LANG_LABELS[code] || code.toUpperCase());
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(code === currentLang));
+        btn.addEventListener('click', () => {
+          if (currentLang === code) return;
+          currentLang = code;
+          document.documentElement.lang = code;
+          renderApp();
+        });
+        langBarEl.append(btn);
+      }
+      langBarEl.hidden = false;
+    }
+
+    function renderApp() {
+      const heading = t(data.title);
+      document.title = heading;
+      titleEl.textContent = heading;
+
+      const catLabel = formatCategory(data.service_info.category);
+      categoryEl.textContent = catLabel;
+      categoryEl.hidden = !catLabel;
+
+      renderLanguageBar();
+
+      heroMetaEl.replaceChildren();
+      const dept = departmentName(data.service_info.department_id);
+      if (dept) heroMetaEl.append(el('span', '', dept));
+      if (data.service_info.last_verified_date) {
+        heroMetaEl.append(el('span', '', 'Verified: ' + data.service_info.last_verified_date));
+      }
+      if (sourceLabel) {
+        heroMetaEl.append(el('span', '', 'Source: ' + sourceLabel));
+      }
+      heroMetaEl.hidden = !heroMetaEl.childElementCount;
+
+      const header = el('div', 'view-header');
+      header.append(el('h2', '', 'Choose how to apply'));
+      const choices = el('div', 'choice-list');
+
+      for (const path of data.application_paths) {
+        const btn = el('button', 'choice');
+        const labelWrap = el('span');
+        const arrow = el('span', 'choice-arrow', '→');
+        btn.type = 'button';
+        labelWrap.append(el('strong', '', t(path.label)));
+        const desc = t(path.description);
+        if (desc) labelWrap.append(el('small', '', desc));
+        arrow.setAttribute('aria-hidden', 'true');
+        btn.append(labelWrap, arrow);
+        btn.addEventListener('click', () => showPath(path, btn));
+        choices.append(btn);
+      }
+
+      pathsEl.replaceChildren(header, choices);
+
+      const footer = el('div', 'guide-footer');
+      if (data.related_links?.length) {
+        const related = renderActions(data.related_links);
+        if (related.childElementCount) footer.append(related);
+      }
+      const sourcesFooter = renderOfficialSourcesFooter();
+      if (sourcesFooter) footer.append(sourcesFooter);
+      if (footer.childElementCount) pathsEl.append(footer);
+
+      statusEl.hidden = true;
+      if (activePathId) {
+        const currentPath = data.application_paths.find(p => p.id === activePathId);
+        if (currentPath) {
+          showPath(currentPath);
+          return;
+        }
+      }
+      guideEl.hidden = true;
+      pathsEl.hidden = false;
+    }
+
+    function getEmbeddedFallback() {
+      if (embeddedFallbackDoc) return embeddedFallbackDoc;
+      const embedded = document.querySelector('#embedded-guide');
+      if (!embedded?.textContent.trim()) return null;
+      try {
+        embeddedFallbackDoc = JSON.parse(embedded.textContent);
+      } catch {
+        return null;
+      }
+      return embeddedFallbackDoc;
+    }
+
+    function resolveRegistryMap(key, allowFallback) {
+      if (loadedRegistries[key]) return loadedRegistries[key];
+      if (allowFallback) return getEmbeddedFallback()?.[key] ?? null;
+      return null;
+    }
+
+    function mergeServiceWithRegistries(serviceDoc, allowFallback) {
+      const ownLinkIds = new Set(Object.keys(serviceDoc.official_links ?? {}));
+      const deptReg = resolveRegistryMap('departments', allowFallback);
+      const contactReg = resolveRegistryMap('office_contacts', allowFallback);
+      const docReg = resolveRegistryMap('required_documents', allowFallback);
+      const linkReg = resolveRegistryMap('official_links', allowFallback);
+
+      return {
+        ...serviceDoc,
+        departments: { ...(deptReg ?? {}), ...(serviceDoc.departments ?? {}) },
+        office_contacts: { ...(contactReg ?? {}), ...(serviceDoc.office_contacts ?? {}) },
+        required_documents: { ...(docReg ?? {}), ...(serviceDoc.required_documents ?? {}) },
+        official_links: { ...(linkReg ?? {}), ...(serviceDoc.official_links ?? {}) },
+        _ownLinkIds: ownLinkIds,
+        _usesSharedOfficialRegistry: Boolean(linkReg && Object.keys(linkReg).length)
+      };
+    }
+
+    function formatSourceLabel(loadedFrom, allowFallback) {
+      if (loadedFrom === 'Built-in preview') return loadedFrom;
+      const loadedCount = Object.values(loadedRegistries).filter(Boolean).length;
+      if (loadedCount > 0) {
+        return `${loadedFrom} + ${loadedCount} ${loadedCount === 1 ? 'registry' : 'registries'}`;
+      }
+      return allowFallback ? `${loadedFrom} (with built-in registries)` : loadedFrom;
+    }
+
+    function validateAndLoad(doc, loadedFrom, options = {}) {
+      const { preservePath = false, allowFallback = location.protocol === 'file:' } = options;
+      const info = doc?.service_info;
+      if (!info || typeof info.service_id !== 'string' || !String(info.schema_version || '').startsWith('2.')) {
+        throw new Error('Expected a v2.x service guide JSON (missing service_info.schema_version).');
+      }
+      if (!Array.isArray(doc.application_paths) || !doc.application_paths.length) {
+        throw new Error('The guide JSON is missing application_paths.');
+      }
+      for (const path of doc.application_paths) {
+        const isNumbered = path.display_style === 'numbered_steps';
+        const isOptions = path.display_style === 'option_cards';
+        const ids = isNumbered ? path.step_ids : path.option_ids;
+        const pool = isNumbered ? doc.steps : doc.options;
+        if ((!isNumbered && !isOptions) || !Array.isArray(ids) || !ids.length ||
+            !ids.every(id => getRecord(pool, id))) {
+          throw new Error(`Application path "${path.id}" has missing steps or options.`);
+        }
+      }
+
+      const merged = mergeServiceWithRegistries(doc, allowFallback);
+      currentServiceDoc = doc;
+      currentServiceSource = loadedFrom;
+      data = merged;
+      sourceLabel = formatSourceLabel(loadedFrom, allowFallback);
+      if (!preservePath) {
+        currentLang = info.default_language || 'en';
+        activePathId = null;
+      }
+      document.documentElement.lang = currentLang;
+      renderApp();
+    }
+
+    function offerFile(message) {
+      statusMessageEl.textContent = message;
+      statusHintEl.hidden = false;
+      chooseFileBtn.hidden = false;
+      statusEl.hidden = false;
+      pathsEl.hidden = true;
+      guideEl.hidden = true;
+    }
+
+    async function fetchJsonFile(path) {
+      const cleanPath = './' + path.replace(/^[./]+/, '');
+      const response = await fetch(cleanPath, { cache: 'no-cache' });
+      if (!response.ok) return { found: false, status: response.status };
+      return { found: true, json: await response.json() };
+    }
+
+    async function loadRegistriesFromServer() {
+      if (location.protocol === 'file:' || registriesAttempted) return;
+      registriesAttempted = true;
+      await Promise.all(REGISTRY_SPECS.map(async spec => {
+        const result = await fetchJsonFile(spec.path);
+        if (!result.found) return;
+        const registryType = result.json?.registry_info?.registry_type;
+        const map = result.json?.[spec.key];
+        if (registryType !== spec.type || !map || typeof map !== 'object' || Array.isArray(map)) {
+          throw new Error(`Invalid ${spec.type} registry in ${spec.path}.`);
+        }
+        loadedRegistries[spec.key] = map;
+      }));
+    }
+
+    async function readJsonFiles(fileList) {
+      const files = Array.from(fileList ?? []);
+      if (!files.length) return;
+      try {
+        await loadRegistriesFromServer();
+        const parsedFiles = await Promise.all(files.map(async file => ({
+          name: file.name,
+          json: JSON.parse(await file.text())
+        })));
+
+        const batchRegistries = {};
+        const serviceEntries = [];
+
+        for (const { name, json } of parsedFiles) {
+          const regType = json?.registry_info?.registry_type;
+          if (typeof regType === 'string') {
+            const spec = REGISTRY_SPECS.find(s => s.type === regType);
+            if (!spec) {
+              throw new Error(`Unsupported registry type "${regType}" in ${name}.`);
+            }
+            const map = json[spec.key];
+            if (!map || typeof map !== 'object' || Array.isArray(map)) {
+              throw new Error(`Registry file ${name} is missing "${spec.key}".`);
+            }
+            batchRegistries[spec.key] = { ...(batchRegistries[spec.key] ?? {}), ...map };
+          } else {
+            serviceEntries.push({ name, json });
+          }
+        }
+
+        for (const [key, map] of Object.entries(batchRegistries)) {
+          loadedRegistries[key] = map;
+        }
+
+        if (serviceEntries.length) {
+          const lastService = serviceEntries[serviceEntries.length - 1];
+          validateAndLoad(lastService.json, lastService.name);
+          return;
+        }
+
+        if (currentServiceDoc) {
+          validateAndLoad(currentServiceDoc, currentServiceSource, {
+            preservePath: true,
+            allowFallback: currentServiceSource === 'Built-in preview' || location.protocol === 'file:'
+          });
+          return;
+        }
+
+        const loadedNames = Object.keys(batchRegistries).join(', ');
+        offerFile(`Loaded registry data (${loadedNames}). Now open or drop a v2 service guide JSON file.`);
+      } catch (err) {
+        offerFile(err?.message || 'Could not read this guide. Choose a valid v2 JSON file.');
+      }
+    }
+
+    chooseFileBtn.addEventListener('click', () => fileInput.click());
+    switchFileBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const files = Array.from(fileInput.files ?? []);
+      fileInput.value = '';
+      if (files.length) readJsonFiles(files);
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      window.addEventListener(evt, e => {
+        e.preventDefault();
+        document.body.classList.add('is-dragging');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      window.addEventListener(evt, e => {
+        e.preventDefault();
+        if (evt === 'drop') {
+          document.body.classList.remove('is-dragging');
+          const files = e.dataTransfer?.files;
+          if (files?.length) readJsonFiles(files);
+        } else if (e.relatedTarget === null) {
+          document.body.classList.remove('is-dragging');
+        }
+      });
+    });
+
+    async function autoDetectGuide() {
+      if (location.protocol !== 'file:') {
+        try {
+          await loadRegistriesFromServer();
+          const queryFile = new URLSearchParams(location.search).get('file');
+          const candidates = queryFile ? [queryFile] : AUTO_CANDIDATES;
+
+          for (const filename of candidates) {
+            const result = await fetchJsonFile(filename);
+            if (!result.found) continue;
+            validateAndLoad(result.json, filename, { allowFallback: false });
+            return;
+          }
+
+          if (queryFile) {
+            offerFile(`Could not load "${queryFile}". Check the path or open a JSON file manually.`);
+            return;
+          }
+        } catch (err) {
+          offerFile(err?.message || 'Could not load modular JSON files. Check JSON syntax or open files manually.');
+          return;
+        }
+      }
+
+      const embeddedDoc = getEmbeddedFallback();
+      if (embeddedDoc) {
+        try {
+          validateAndLoad(embeddedDoc, 'Built-in preview', { allowFallback: true });
+          return;
+        } catch {
+          // Fall through to manual picker.
+        }
+      }
+
+      offerFile('Could not auto-detect a v2 guide JSON. Click "Open guide JSON" or drop a file here.');
+    }
+
+    autoDetectGuide();
+  </script>
+</body>
+</html>
