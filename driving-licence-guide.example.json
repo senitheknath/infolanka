@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "service_id": "DMT_001",
+  "institution_id": "DMT",
+  "category": "driving_services",
+  "service_type": "new_application",
+  "status": "published",
+  "last_verified": "2026-11-29",
+  "title": {
+    "en": "How to get a driving licence",
+    "si": "",
+    "ta": ""
+  },
+  "aliases": {
+    "en": [
+      "Driving licence",
+      "Driver's license",
+      "New driving licence",
+      "DMT licence",
+      "Foreign driving permit"
+    ],
+    "si": [],
+    "ta": []
+  },
+  "eligibility": [
+    {
+      "id": "written_test_age",
+      "text": {
+        "en": "Minimum age 17 to sit the written test for light vehicles.",
+        "si": "",
+        "ta": ""
+      }
+    },
+    {
+      "id": "practical_test_age",
+      "text": {
+        "en": "Minimum age 18 and at least 3 months holding a learner’s permit to take the practical test.",
+        "si": "",
+        "ta": ""
+      }
+    }
+  ],
+  "routes": [
+    {
+      "id": "direct",
+      "flow_type": "stepper",
+      "label": {
+        "en": "Apply directly",
+        "si": "",
+        "ta": ""
+      },
+      "description": {
+        "en": "Get your first light vehicle licence through the Department of Motor Traffic (DMT).",
+        "si": "",
+        "ta": ""
+      },
+      "overview_id": "first_licence",
+      "step_ids": [
+        "medical",
+        "register",
+        "fees",
+        "written_test",
+        "practical_test",
+        "receive_licence"
+      ]
+    },
+    {
+      "id": "school",
+      "flow_type": "stepper",
+      "label": {
+        "en": "Use a driving school",
+        "si": "",
+        "ta": ""
+      },
+      "description": {
+        "en": "Get help with your first licence application, lessons and the trial vehicle.",
+        "si": "",
+        "ta": ""
+      },
+      "overview_id": "first_licence",
+      "step_ids": [
+        "school_enrolment",
+        "medical",
+        "register",
+        "fees",
+        "written_test",
+        "practical_test",
+        "receive_licence"
+      ]
+    },
+    {
+      "id": "foreign",
+      "flow_type": "options",
+      "label": {
+        "en": "I have a foreign driving licence",
+        "si": "",
+        "ta": ""
+      },
+      "description": {
+        "en": "Check temporary permit and conversion options.",
+        "si": "",
+        "ta": ""
+      },
+      "overview_id": "foreign_licence",
+      "option_ids": [
+        "tourist_permit",
+        "foreign_conversion"
+      ]
+    }
+  ],
+  "overviews": {
+    "first_licence": {
+      "text": {
+        "en": "For light vehicles, you can sit the written test from age 17. The practical test is from age 18, at least three months after you get your learner’s permit.",
+        "si": "",
+        "ta": ""
+      },
+      "actions": [
+        {
+          "type": "open_url",
+          "label": {
+            "en": "Official DMT requirements",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://dmt.gov.lk/index.php?catid=12&id=48&itemid=164&lang=en&option=com_content&view=article"
+        }
+      ]
+    },
+    "foreign_licence": {
+      "text": {
+        "en": "Choose the option that matches your stay in Sri Lanka.",
+        "si": "",
+        "ta": ""
+      }
+    }
+  },
+  "steps": {
+    "school_enrolment": {
+      "title": {
+        "en": "Choose a registered driving school",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "Ask what the package covers, including lessons, help with registration and use of the school vehicle for the practical test.",
+        "si": "",
+        "ta": ""
+      },
+      "documents": [],
+      "actions": []
+    },
+    "medical": {
+      "title": {
+        "en": "Get your medical certificate",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "Book a medical assessment with the National Transport Medical Institute (NTMI). Your certificate must be no more than six months old when you apply to DMT.",
+        "si": "",
+        "ta": ""
+      },
+      "documents": [],
+      "actions": [
+        {
+          "type": "open_url",
+          "primary": true,
+          "label": {
+            "en": "Book NTMI medical",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://appointment.ntmi.lk/"
+        },
+        {
+          "type": "open_url",
+          "label": {
+            "en": "Check NTMI requirements",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://ntmi.lk/services/"
+        }
+      ]
+    },
+    "register": {
+      "title": {
+        "en": "Register with DMT",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "Attend in person. Confirm the photo requirements for the office you plan to visit.",
+        "si": "",
+        "ta": ""
+      },
+      "route_notes": {
+        "direct": {
+          "en": "Choose New Driving Licence on the DMT appointment site.",
+          "si": "",
+          "ta": ""
+        },
+        "school": {
+          "en": "Ask your school how it handles your DMT appointment.",
+          "si": "",
+          "ta": ""
+        }
+      },
+      "documents": [
+        {
+          "id": "nic_or_passport",
+          "label": {
+            "en": "National Identity Card or valid passport that includes your NIC number",
+            "si": "",
+            "ta": ""
+          }
+        },
+        {
+          "id": "birth_cert",
+          "label": {
+            "en": "Original birth certificate",
+            "si": "",
+            "ta": ""
+          }
+        },
+        {
+          "id": "ntmi_medical",
+          "label": {
+            "en": "NTMI medical certificate",
+            "si": "",
+            "ta": ""
+          }
+        }
+      ],
+      "actions": [
+        {
+          "type": "open_url",
+          "primary": true,
+          "label": {
+            "en": "Book DMT appointment",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://dmtappointments.dmt.gov.lk/"
+        },
+        {
+          "type": "show_contacts",
+          "label": {
+            "en": "Contact DMT",
+            "si": "",
+            "ta": ""
+          },
+          "contact_group_id": "dmt_licensing"
+        },
+        {
+          "type": "open_guide",
+          "label": {
+            "en": "Apply for an NIC",
+            "si": "",
+            "ta": ""
+          },
+          "guide_id": "NIC_001",
+          "fallback_url": "https://drp.gov.lk/en/normal.php"
+        },
+        {
+          "type": "open_guide",
+          "label": {
+            "en": "Request a birth certificate copy",
+            "si": "",
+            "ta": ""
+          },
+          "guide_id": "RGD_001",
+          "fallback_url": "https://rgd.gov.lk/web/index.php/en/e-services/e-bmd/request-certified-copies-of-birth-marriage-and-death-certificates-online"
+        }
+      ]
+    },
+    "fees": {
+      "title": {
+        "en": "Check what you’ll pay",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "Check the DMT fee for your vehicle classes. The medical assessment has a separate fee.",
+        "si": "",
+        "ta": ""
+      },
+      "route_notes": {
+        "direct": {
+          "en": "Allow for vehicle hire if you need it for the practical test.",
+          "si": "",
+          "ta": ""
+        },
+        "school": {
+          "en": "Ask the school for its package price and which charges it includes.",
+          "si": "",
+          "ta": ""
+        }
+      },
+      "documents": [],
+      "actions": [
+        {
+          "type": "open_url",
+          "label": {
+            "en": "View official DMT fees",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://dmt.gov.lk/index.php?Itemid=170&id=85&lang=en&option=com_content&view=article"
+        }
+      ]
+    },
+    "written_test": {
+      "title": {
+        "en": "Pass the written test",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "You can sit the test once you turn 17. If you pass, DMT issues a learner’s permit valid for up to 18 months.",
+        "si": "",
+        "ta": ""
+      },
+      "documents": [],
+      "actions": []
+    },
+    "practical_test": {
+      "title": {
+        "en": "Practise and take the practical test",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "You must be at least 18 and have held your learner’s permit for at least three months before taking the practical test.",
+        "si": "",
+        "ta": ""
+      },
+      "route_notes": {
+        "direct": {
+          "en": "Arrange a suitable vehicle for the trial and confirm the vehicle and insurance documents with DMT.",
+          "si": "",
+          "ta": ""
+        },
+        "school": {
+          "en": "Confirm with the school which vehicle you’ll use and what to bring on test day.",
+          "si": "",
+          "ta": ""
+        }
+      },
+      "documents": [],
+      "actions": []
+    },
+    "receive_licence": {
+      "title": {
+        "en": "Get your driving licence",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "After passing your practical test, follow DMT’s instructions for receiving your licence.",
+        "si": "",
+        "ta": ""
+      },
+      "documents": [],
+      "actions": []
+    }
+  },
+  "options": {
+    "tourist_permit": {
+      "title": {
+        "en": "Temporary permit for a visit",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "At Bandaranaike International Airport, take your full foreign licence, passport and visa or entry permit to the DMT arrivals counter. The airport requires the licence to have at least one year of validity remaining. If it’s in another language, bring an English translation certified by the relevant embassy.",
+        "si": "",
+        "ta": ""
+      },
+      "actions": [
+        {
+          "type": "open_url",
+          "primary": true,
+          "label": {
+            "en": "View airport permit requirements",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://www.airport.lk/services/Driving"
+        }
+      ]
+    },
+    "foreign_conversion": {
+      "title": {
+        "en": "Convert to a Sri Lankan licence",
+        "si": "",
+        "ta": ""
+      },
+      "body": {
+        "en": "Check the DMT circular for your eligibility and vehicle class. For foreign nationals, it lists a Sri Lankan visa issued for at least one year, an NTMI medical certificate and a practical test.",
+        "si": "",
+        "ta": ""
+      },
+      "actions": [
+        {
+          "type": "open_url",
+          "primary": true,
+          "label": {
+            "en": "View DMT conversion rules",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://dmt.gov.lk/index.php?catid=12&id=53&itemid=169&lang=en&option=com_content&view=article"
+        }
+      ]
+    }
+  },
+  "fees": [
+    {
+      "id": "dmt_licence_fee",
+      "label": {
+        "en": "DMT driving licence fee (varies by vehicle class)",
+        "si": "",
+        "ta": ""
+      },
+      "amount_lkr": null,
+      "source_url": "https://dmt.gov.lk/index.php?Itemid=170&id=85&lang=en&option=com_content&view=article"
+    },
+    {
+      "id": "ntmi_medical_fee",
+      "label": {
+        "en": "NTMI medical assessment fee",
+        "si": "",
+        "ta": ""
+      },
+      "amount_lkr": null,
+      "source_url": "https://ntmi.lk/services/"
+    }
+  ],
+  "contact_groups": {
+    "dmt_licensing": {
+      "name": {
+        "en": "Werahera Driving Licence Section",
+        "si": "",
+        "ta": ""
+      },
+      "actions": [
+        {
+          "type": "call",
+          "label": {
+            "en": "Call +94 11 251 8926",
+            "si": "",
+            "ta": ""
+          },
+          "number": "+94112518926"
+        },
+        {
+          "type": "call",
+          "label": {
+            "en": "Call +94 11 251 8950",
+            "si": "",
+            "ta": ""
+          },
+          "number": "+94112518950"
+        },
+        {
+          "type": "open_url",
+          "label": {
+            "en": "WhatsApp 078 649 0500",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://wa.me/94786490500",
+          "note": {
+            "en": "Available for driving licence issues on weekdays, 9 am–4 pm Sri Lanka time.",
+            "si": "",
+            "ta": ""
+          }
+        },
+        {
+          "type": "open_url",
+          "label": {
+            "en": "Find a district office",
+            "si": "",
+            "ta": ""
+          },
+          "url": "https://dmt.gov.lk/index.php?id=19&lang=en&option=com_content&view=article"
+        }
+      ],
+      "source_url": "https://dmt.gov.lk/index.php?lang=en"
+    }
+  },
+  "related_links": [
+    {
+      "type": "open_url",
+      "label": {
+        "en": "Add a heavy vehicle class",
+        "si": "",
+        "ta": ""
+      },
+      "url": "https://dmt.gov.lk/index.php?Itemid=167&id=51&lang=en&option=com_content&view=article"
+    }
+  ],
+  "official_sources": [
+    "https://dmt.gov.lk/index.php?catid=12&id=48&itemid=164&lang=en&option=com_content&view=article",
+    "https://dmt.gov.lk/index.php?Itemid=170&id=85&lang=en&option=com_content&view=article",
+    "https://dmt.gov.lk/index.php?catid=12&id=53&itemid=169&lang=en&option=com_content&view=article",
+    "https://ntmi.lk/services/",
+    "https://www.airport.lk/services/Driving"
+  ]
+}
