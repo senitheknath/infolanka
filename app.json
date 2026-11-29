@@ -38,12 +38,14 @@
           }
         }
       ],
-      "expo-splash-screen",
-      {
-        "backgroundColor": "#0B0F19",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B0F19",
           "image": "./assets/splash-icon.png",
           "imageWidth": 200
-      }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
