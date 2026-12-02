@@ -1,4 +1,4 @@
-# Sri Lanka Information Center (`infolanka`)
+# Sri Lanka Information Center (`taprofind`)
 
 A React Native + Expo (TypeScript strict mode) mobile application providing a search-first, accessible guide to Sri Lankan public services, guides, forms, gazettes, and emergency contacts.
 
@@ -130,7 +130,7 @@ Screens are thin Expo Router views that consume **React Query hooks** (`src/hook
 
 
 ```
-infolanka/
+taprofind/
 ├── .env.example
 ├── .eslintrc.js (or eslint.config.js)
 ├── .gitignore
