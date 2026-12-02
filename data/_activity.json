@@ -1,5 +1,16 @@
 [
   {
+    "id": "act_01m8vs8s1mgcc89gkpqkf0pxbc",
+    "action": "created",
+    "entity_type": "guide",
+    "entity_id": "gd_01m8vs8s0pevcx7snhg1nnh0sr",
+    "title": "hello",
+    "detail": "hello",
+    "uploaded_by": "taprofind_admin1",
+    "role": "super_admin",
+    "timestamp": "2026-12-02T16:26:41.588Z"
+  },
+  {
     "id": "act_01m8vrty4nsswpzkdm20tcm409",
     "action": "deleted",
     "entity_type": "guide",
