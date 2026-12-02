@@ -1,5 +1,16 @@
 [
   {
+    "id": "act_01m8v5m9ych4sewzz61wzgjsfm",
+    "action": "created",
+    "entity_type": "guide",
+    "entity_id": "gd_01m8v5m9xs62x0fsdqcx03gfgd",
+    "title": "TIN REGISTRATION",
+    "detail": "tin-registration",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T10:43:27.820Z"
+  },
+  {
     "id": "act_01m8v4w48424t00nawz248byyy",
     "action": "created",
     "entity_type": "guide",

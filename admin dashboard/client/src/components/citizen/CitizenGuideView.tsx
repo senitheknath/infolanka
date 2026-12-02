@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -120,8 +119,6 @@ export function CitizenGuideView({
   activeBlockId,
   onSelectBlock,
 }: CitizenGuideViewProps) {
-  const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
-  const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
   const [openFaqs, setOpenFaqs] = useState<Record<number, boolean>>({ 0: true });
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -142,10 +139,7 @@ export function CitizenGuideView({
     outcome: tCitizen('citizen.outcome'),
     requiredDocs: tCitizen('citizen.requiredDocs'),
     whereToGo: tCitizen('citizen.whereToGo'),
-    progressLabel: tCitizen('citizen.progressLabel'),
     stepsTitle: tCitizen('citizen.stepsTitle'),
-    markDone: tCitizen('citizen.markDone'),
-    completed: tCitizen('citizen.completed'),
     openOfficial: tCitizen('citizen.officialLink'),
     feesTitle: tCitizen('citizen.feesTitle'),
     contactsTitle: tCitizen('citizen.contactsTitle'),
@@ -238,10 +232,6 @@ export function CitizenGuideView({
       // ignore clipboard denial
     }
   };
-
-  const doneCount = sortedSteps.filter((s) => completedSteps[s.id]).length;
-  const progressPct =
-    sortedSteps.length > 0 ? Math.round((doneCount / sortedSteps.length) * 100) : 0;
 
   // Search Result Card Mode
   if (previewMode === 'search_card') {
@@ -601,7 +591,7 @@ export function CitizenGuideView({
           </section>
         )}
 
-        {/* Documents Checklist */}
+        {/* Required Documents */}
         {guide.documents.length > 0 && (
           <section className="rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4">
             <div className="flex items-center gap-2">
@@ -614,99 +604,48 @@ export function CitizenGuideView({
               </h2>
             </div>
 
-            <div className="mt-3 space-y-2">
+            <ul className="mt-3 space-y-2">
               {guide.documents.map((docRef) => {
                 const doc = docById.get(docRef.document_id);
                 const docName = pickLocalized(doc?.name, locale);
                 const docDesc = pickLocalized(doc?.description, locale);
                 const where = pickLocalized(doc?.where_to_get, locale);
-                const checked = Boolean(checkedDocs[docRef.document_id]);
 
                 return (
-                  <div
+                  <li
                     key={docRef.document_id}
                     onClick={(e) => handleBlockClick(docRef.document_id, e)}
-                    className={`flex items-start gap-3 rounded-[12px] border p-3 transition-colors ${
-                      checked
-                        ? 'border-[var(--color-semantic-success)] bg-[var(--color-semantic-success-soft)]/40'
-                        : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]'
+                    className={`rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-3 ${
+                      interactionMode === 'edit' ? 'cursor-pointer' : ''
                     } ${highlightRing(docRef.document_id)}`}
                   >
-                    <input
-                      id={`chk-${docRef.document_id}`}
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        setCheckedDocs((prev) => ({
-                          ...prev,
-                          [docRef.document_id]: !prev[docRef.document_id],
-                        }))
-                      }
-                      onClick={(e) => e.stopPropagation()}
-                      className="mt-1 h-5 w-5 rounded border-[var(--color-border-subtle)] accent-[var(--color-semantic-success)] cursor-pointer"
-                    />
-                    <label
-                      htmlFor={`chk-${docRef.document_id}`}
-                      className="min-w-0 flex-1 cursor-pointer"
-                    >
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`text-sm font-semibold ${
-                            checked
-                              ? 'line-through text-[var(--color-text-muted)]'
-                              : 'text-[var(--color-text-primary)]'
-                          }`}
-                        >
-                          {docName.text || docRef.document_id}
-                        </span>
-                        <FallbackBadge show={docName.isFallback} label={ui.enFallback} />
-                        <span className="rounded-full bg-[var(--color-bg-surface)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--color-text-secondary)] border border-[var(--color-border-subtle)]">
-                          {docRef.requirement}
-                        </span>
-                      </div>
-                      {docDesc.text && (
-                        <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                          {docDesc.text}
-                        </p>
-                      )}
-                      {where.text && (
-                        <p className="mt-1 text-[11px] font-medium text-[var(--color-text-link)]">
-                          {ui.whereToGo}: {where.text}
-                        </p>
-                      )}
-                    </label>
-                  </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+                        {docName.text || docRef.document_id}
+                      </span>
+                      <FallbackBadge show={docName.isFallback} label={ui.enFallback} />
+                      <span className="rounded-full bg-[var(--color-bg-surface)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--color-text-secondary)] border border-[var(--color-border-subtle)]">
+                        {docRef.requirement}
+                      </span>
+                    </div>
+                    {docDesc.text && (
+                      <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
+                        {docDesc.text}
+                      </p>
+                    )}
+                    {where.text && (
+                      <p className="mt-1 text-[11px] font-medium text-[var(--color-text-link)]">
+                        {ui.whereToGo}: {where.text}
+                      </p>
+                    )}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </section>
         )}
 
-        {/* Progress Bar */}
-        {sortedSteps.length > 0 && (
-          <section className="rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <span>{ui.progressLabel}</span>
-              <span className="text-[var(--color-action-primary)]">
-                {doneCount} / {sortedSteps.length} ({progressPct}%)
-              </span>
-            </div>
-            <div
-              className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--color-bg-surface-subtle)]"
-              role="progressbar"
-              aria-valuenow={progressPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div
-                className="h-full rounded-full bg-[var(--color-action-primary)] transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-          </section>
-        )}
-
-        {/* Step-by-step Timeline */}
+        {/* Step-by-step List */}
         <section className="space-y-3">
           <h2 className="text-sm font-bold text-[var(--color-text-primary)]">{ui.stepsTitle}</h2>
           {sortedSteps.map((step) => {
@@ -718,29 +657,20 @@ export function CitizenGuideView({
               curStep?.warnings && curStep.warnings.length > 0
                 ? curStep.warnings
                 : (enStep?.warnings ?? []);
-            const isDone = Boolean(completedSteps[step.id]);
             const isExpanded = expandedSteps[step.id] ?? true;
 
             return (
               <article
                 key={step.id}
                 onClick={(e) => handleBlockClick(step.id, e)}
-                className={`rounded-[12px] border bg-[var(--color-bg-surface)] p-4 transition-all ${
-                  isDone
-                    ? 'border-[var(--color-semantic-success)]'
-                    : 'border-[var(--color-border-subtle)]'
-                } ${interactionMode === 'edit' ? 'cursor-pointer' : ''} ${highlightRing(step.id)}`}
+                className={`rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 transition-all ${
+                  interactionMode === 'edit' ? 'cursor-pointer' : ''
+                } ${highlightRing(step.id)}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <span
-                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                        isDone
-                          ? 'bg-[var(--color-semantic-success)] text-white'
-                          : 'bg-[var(--color-action-primary)] text-white'
-                      }`}
-                    >
-                      {isDone ? <Check className="h-4 w-4" strokeWidth={2.2} /> : step.order}
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-action-primary)] text-xs font-bold text-white">
+                      {step.order}
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-action-primary)]">
@@ -893,25 +823,6 @@ export function CitizenGuideView({
                         })}
                       </div>
                     )}
-
-                    {/* Mark step done */}
-                    <div className="pt-1">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setCompletedSteps((prev) => ({ ...prev, [step.id]: !prev[step.id] }));
-                        }}
-                        className={`inline-flex min-h-[40px] items-center gap-2 rounded-[12px] border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                          isDone
-                            ? 'border-[var(--color-semantic-success)] bg-[var(--color-semantic-success-soft)] text-[var(--color-semantic-success)]'
-                            : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] text-[var(--color-text-primary)] hover:border-[var(--color-action-primary)]'
-                        }`}
-                      >
-                        <Check className="h-3.5 w-3.5" strokeWidth={2} />
-                        {isDone ? ui.completed : ui.markDone}
-                      </button>
-                    </div>
                   </div>
                 )}
               </article>
