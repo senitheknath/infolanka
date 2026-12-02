@@ -7,7 +7,7 @@ import {
 import type { Agency, Contact, RequiredDocument, SourceRef } from './schemas/entities';
 import type { Guide, LocaleCode } from './schemas/guide';
 
-export interface ValidationIssue {
+interface ValidationIssue {
   code: string;
   severity: 'error' | 'warning';
   field: string;
@@ -16,7 +16,7 @@ export interface ValidationIssue {
   message: string;
 }
 
-export interface GuideValidationContext {
+interface GuideValidationContext {
   contacts?: Contact[];
   agencies?: Agency[];
   documents?: RequiredDocument[];

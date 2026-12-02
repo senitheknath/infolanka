@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../../contexts/appContextStore';
 
-export type ButtonVariant =
+type ButtonVariant =
   'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost' | 'success';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

@@ -24,26 +24,26 @@ import { buildDataPaths, type DataPaths } from './paths';
 
 export type CollectionName = 'contacts' | 'agencies' | 'documents' | 'sources';
 
-export type EntityTypeMap = {
+type EntityTypeMap = {
   contacts: Contact;
   agencies: Agency;
   documents: RequiredDocument;
   sources: SourceRef;
 };
 
-export interface UsageEntry {
+interface UsageEntry {
   id: string;
   slug: string;
   title: string;
   status: string;
 }
 
-export interface StoredRecord<T> {
+interface StoredRecord<T> {
   item: T;
   revision: string;
 }
 
-export interface VersionSummary {
+interface VersionSummary {
   version: number;
   filename: string;
   updated_at: string;
@@ -51,7 +51,7 @@ export interface VersionSummary {
   status: string;
 }
 
-export interface MediaAssetInfo {
+interface MediaAssetInfo {
   filename: string;
   asset: string;
   url: string;
@@ -61,7 +61,7 @@ export interface MediaAssetInfo {
   used_in_guides: UsageEntry[];
 }
 
-export interface ActivityLogEntry {
+interface ActivityLogEntry {
   id: string;
   action:
     | 'uploaded'
@@ -81,7 +81,7 @@ export interface ActivityLogEntry {
   timestamp: string;
 }
 
-export interface ReportsPayload {
+interface ReportsPayload {
   generated_at: string;
   uploads_activity: ActivityLogEntry[];
   past_review_due: Array<{

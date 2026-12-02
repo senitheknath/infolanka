@@ -17,7 +17,7 @@ const LoginPayloadSchema = z.object({
 
 const GENERIC_LOGIN_ERROR = 'Incorrect username or password';
 
-export interface AuthRouterDeps {
+interface AuthRouterDeps {
   credentials: CredentialStore;
   sessions: SessionStore;
   rateLimiter: LoginRateLimiter;

@@ -3,7 +3,7 @@ import type { ActorIdentity } from '../../api/client';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
-export interface AuthContextValue {
+interface AuthContextValue {
   user: ActorIdentity | null;
   status: AuthStatus;
   sessionExpired: boolean;

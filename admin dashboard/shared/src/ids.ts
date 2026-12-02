@@ -1,6 +1,6 @@
 import { ulid } from 'ulid';
 
-export const ID_PREFIXES = {
+const ID_PREFIXES = {
   guide: 'gd_',
   step: 'st_',
   contact: 'ct_',
@@ -15,10 +15,10 @@ export const ID_PREFIXES = {
   activity: 'act_',
 } as const;
 
-export type IdPrefixKey = keyof typeof ID_PREFIXES;
+type IdPrefixKey = keyof typeof ID_PREFIXES;
 
-export const SAFE_ID_REGEX = /^[a-z0-9_-]+$/;
-export const SAFE_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SAFE_ID_REGEX = /^[a-z0-9_-]+$/;
+const SAFE_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function createId(kind: IdPrefixKey): string {
   return `${ID_PREFIXES[kind]}${ulid().toLowerCase()}`;

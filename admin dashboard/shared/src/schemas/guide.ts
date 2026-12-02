@@ -28,7 +28,7 @@ export const GuideCategorySchema = z.enum([
 ]);
 export type GuideCategory = z.infer<typeof GuideCategorySchema>;
 
-export const GuideVariantSchema = z
+const GuideVariantSchema = z
   .enum(['first-time', 'lost', 'damaged', 'correction'])
   .nullable();
 export type GuideVariant = z.infer<typeof GuideVariantSchema>;
@@ -71,8 +71,7 @@ export const RelatedRelationSchema = z.enum([
 ]);
 export type RelatedRelation = z.infer<typeof RelatedRelationSchema>;
 
-export const LocaleCodeSchema = z.enum(['en-LK', 'si-LK', 'ta-LK']);
-export type LocaleCode = z.infer<typeof LocaleCodeSchema>;
+export type LocaleCode = 'en-LK' | 'si-LK' | 'ta-LK';
 
 export const LocaleStatusSchema = z.enum(['published', 'in_review', 'draft', 'missing']);
 export type LocaleStatus = z.infer<typeof LocaleStatusSchema>;
@@ -84,7 +83,6 @@ export const LifecycleStatusSchema = z.enum([
   'published',
   'deprecated',
 ]);
-export type LifecycleStatus = z.infer<typeof LifecycleStatusSchema>;
 
 export const ConfidenceSchema = z.enum(['official_confirmed', 'secondary_source', 'unverified']);
 export type ConfidenceLevel = z.infer<typeof ConfidenceSchema>;
@@ -92,21 +90,21 @@ export type ConfidenceLevel = z.infer<typeof ConfidenceSchema>;
 export const UserRoleSchema = z.enum(['author', 'reviewer', 'publisher', 'admin', 'super_admin']);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 
-export const MoneyAmountSchema = z.object({
+const MoneyAmountSchema = z.object({
   amount: z.string().regex(/^\d+\.\d{2}$/, 'Amount must be formatted like 1000.00'),
   currency: z.literal('LKR').default('LKR'),
 });
 
-export const IsoDurationStringSchema = z
+const IsoDurationStringSchema = z
   .string()
   .refine((v) => isValidIsoDuration(v), 'Must be a valid ISO 8601 duration (e.g. P14D, PT30M)');
 
-export const DurationRangeSchema = z.object({
+const DurationRangeSchema = z.object({
   min: IsoDurationStringSchema,
   max: IsoDurationStringSchema,
 });
 
-export const StepLinkSchema = z.object({
+const StepLinkSchema = z.object({
   url: z
     .string()
     .trim()
@@ -114,7 +112,7 @@ export const StepLinkSchema = z.object({
   kind: z.enum(['official', 'portal', 'app_store', 'form', 'other']).default('official'),
 });
 
-export const StepMediaItemSchema = z.object({
+const StepMediaItemSchema = z.object({
   asset: z
     .string()
     .trim()
@@ -129,7 +127,7 @@ export const StepMediaItemSchema = z.object({
     .optional(),
 });
 
-export const StepSchema = z.object({
+const StepSchema = z.object({
   id: z.string().regex(/^st_[a-z0-9_-]+$/, 'Step ID must start with st_'),
   order: z.number().int().min(1),
   action: StepActionSchema,
@@ -143,14 +141,13 @@ export const StepSchema = z.object({
 });
 export type GuideStep = z.infer<typeof StepSchema>;
 
-export const GuideDocumentRefSchema = z.object({
+const GuideDocumentRefSchema = z.object({
   document_id: z.string().regex(/^doc_[a-z0-9_-]+$/),
   requirement: DocumentRequirementSchema.default('required'),
   note_key: z.string().nullable().default(null),
 });
-export type GuideDocumentRef = z.infer<typeof GuideDocumentRefSchema>;
 
-export const GuideCostSchema = z.object({
+const GuideCostSchema = z.object({
   id: z.string().regex(/^cost_[a-z0-9_-]+$/),
   type: CostTypeSchema.default('fee'),
   amount: z.string().regex(/^\d+\.\d{2}$/, 'Amount must be formatted like 1000.00'),
@@ -158,20 +155,18 @@ export const GuideCostSchema = z.object({
   valid_from: DateOnlySchema,
   valid_to: DateOnlySchema.nullable().default(null),
 });
-export type GuideCost = z.infer<typeof GuideCostSchema>;
 
-export const RelatedGuideRefSchema = z.object({
+const RelatedGuideRefSchema = z.object({
   guide_id: z.string().regex(/^gd_[a-z0-9_-]+$/),
   relation: RelatedRelationSchema.default('see_also'),
 });
 
-export const CalloutBlockSchema = z.object({
+const CalloutBlockSchema = z.object({
   id: z.string().regex(/^cal_[a-z0-9_-]+$/),
   kind: z.enum(['warning', 'tip', 'info']).default('warning'),
 });
-export type CalloutBlock = z.infer<typeof CalloutBlockSchema>;
 
-export const GuideMediaBlockSchema = z.object({
+const GuideMediaBlockSchema = z.object({
   id: z.string().regex(/^med_[a-z0-9_-]+$/),
   asset: z
     .string()
@@ -182,26 +177,25 @@ export const GuideMediaBlockSchema = z.object({
     ),
   decorative: z.boolean().default(false),
 });
-export type GuideMediaBlock = z.infer<typeof GuideMediaBlockSchema>;
 
-export const LocaleStepContentSchema = z.object({
+const LocaleStepContentSchema = z.object({
   title: z.string().default(''),
   body: z.string().default(''),
   warnings: z.array(z.string()).default([]),
 });
 
-export const LocaleFaqItemSchema = z.object({
+const LocaleFaqItemSchema = z.object({
   id: z.string().optional(),
   q: z.string().default(''),
   a: z.string().default(''),
 });
 
-export const LocaleCalloutContentSchema = z.object({
+const LocaleCalloutContentSchema = z.object({
   title: z.string().default(''),
   body: z.string().default(''),
 });
 
-export const LocaleGuideContentSchema = z.object({
+const LocaleGuideContentSchema = z.object({
   status: LocaleStatusSchema.default('missing'),
   title: z.string().default(''),
   summary: z.string().default(''),
@@ -215,9 +209,8 @@ export const LocaleGuideContentSchema = z.object({
   cost_notes: z.record(z.string(), z.string()).optional(),
   media_alts: z.record(z.string(), z.string()).optional(),
 });
-export type LocaleGuideContent = z.infer<typeof LocaleGuideContentSchema>;
 
-export const BlockKindSchema = z.enum([
+const BlockKindSchema = z.enum([
   'step',
   'faq',
   'callout',
@@ -228,13 +221,13 @@ export const BlockKindSchema = z.enum([
 ]);
 export type BlockKind = z.infer<typeof BlockKindSchema>;
 
-export const BlockOrderItemSchema = z.object({
+const BlockOrderItemSchema = z.object({
   kind: BlockKindSchema,
   ref_id: z.string().min(1),
 });
 export type BlockOrderItem = z.infer<typeof BlockOrderItemSchema>;
 
-export const ReviewCommentSchema = z.object({
+const ReviewCommentSchema = z.object({
   id: z.string().min(1),
   block_id: z.string().min(1),
   block_label: z.string().default(''),
@@ -246,7 +239,7 @@ export const ReviewCommentSchema = z.object({
 });
 export type ReviewComment = z.infer<typeof ReviewCommentSchema>;
 
-export const LifecycleSchema = z.object({
+const LifecycleSchema = z.object({
   status: LifecycleStatusSchema.default('draft'),
   version: z.number().int().min(1).default(1),
   confidence: ConfidenceSchema.default('unverified'),
@@ -298,24 +291,20 @@ export const GuideSchema = z.object({
 
 export type Guide = z.infer<typeof GuideSchema>;
 
-export const GuideIndexItemSchema = z.object({
-  id: z.string(),
-  slug: z.string(),
-  title: z.string(),
-  status: LifecycleStatusSchema,
-  category: GuideCategorySchema,
-  type: GuideTypeSchema.optional(),
-  service_name: z.string().optional(),
-  updated_at: z.string(),
-  next_review_due: z.string().optional(),
-  confidence: ConfidenceSchema.optional(),
-  locale_statuses: z
-    .object({
-      'en-LK': LocaleStatusSchema,
-      'si-LK': LocaleStatusSchema,
-      'ta-LK': LocaleStatusSchema,
-    })
-    .optional(),
-});
-
-export type GuideIndexItem = z.infer<typeof GuideIndexItemSchema>;
+export interface GuideIndexItem {
+  id: string;
+  slug: string;
+  title: string;
+  status: z.infer<typeof LifecycleStatusSchema>;
+  category: GuideCategory;
+  type?: GuideType;
+  service_name?: string;
+  updated_at: string;
+  next_review_due?: string;
+  confidence?: ConfidenceLevel;
+  locale_statuses?: {
+    'en-LK': LocaleStatus;
+    'si-LK': LocaleStatus;
+    'ta-LK': LocaleStatus;
+  };
+}

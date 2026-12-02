@@ -1,16 +1,16 @@
 import type { LocaleCode } from './schemas/guide';
 
-export interface ParsedMoney {
+interface ParsedMoney {
   amount: string;
   currency: 'LKR';
 }
 
-export interface DurationRange {
+interface DurationRange {
   min: string;
   max: string;
 }
 
-export const ISO_DURATION_REGEX =
+const ISO_DURATION_REGEX =
   /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
 
 /**

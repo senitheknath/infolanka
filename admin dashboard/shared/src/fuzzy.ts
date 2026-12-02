@@ -21,7 +21,7 @@ function levenshtein(a: string, b: string): number {
   return dp[n];
 }
 
-export function normalizeForSearch(value: string): string {
+function normalizeForSearch(value: string): string {
   return value.normalize('NFC').toLowerCase().trim();
 }
 

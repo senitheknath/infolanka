@@ -14,7 +14,7 @@ interface MarkdownCallout {
   text: string;
 }
 
-export type MarkdownBlock = MarkdownParagraph | MarkdownList | MarkdownCallout;
+type MarkdownBlock = MarkdownParagraph | MarkdownList | MarkdownCallout;
 
 export function parseMarkdownBlocks(raw: string): MarkdownBlock[] {
   const clean = sanitizeMarkdown(raw);

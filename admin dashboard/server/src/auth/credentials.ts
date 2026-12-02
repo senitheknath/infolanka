@@ -8,7 +8,7 @@ const SALT_BYTES = 16;
 const KEY_LEN = 64;
 const SCRYPT_HASH_REGEX = /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/i;
 
-export interface AuthenticatedAccount {
+interface AuthenticatedAccount {
   username: string;
   name: string;
   role: UserRole;
@@ -29,14 +29,14 @@ export function isScryptHash(value: string): boolean {
   return SCRYPT_HASH_REGEX.test(value);
 }
 
-export function hashPassword(password: string): string {
+function hashPassword(password: string): string {
   const normalized = password.normalize('NFC');
   const saltHex = crypto.randomBytes(SALT_BYTES).toString('hex');
   const derivedHex = crypto.scryptSync(normalized, saltHex, KEY_LEN).toString('hex');
   return `${SCRYPT_PREFIX}:${saltHex}:${derivedHex}`;
 }
 
-export function verifyScryptPassword(password: string, storedHash: string): boolean {
+function verifyScryptPassword(password: string, storedHash: string): boolean {
   if (!isScryptHash(storedHash)) return false;
   const [, saltHex, expectedHex] = storedHash.split(':');
   const expectedBuf = Buffer.from(expectedHex, 'hex');

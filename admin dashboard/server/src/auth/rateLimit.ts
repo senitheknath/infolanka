@@ -1,4 +1,4 @@
-export interface RateLimitStatus {
+interface RateLimitStatus {
   blocked: boolean;
   retryAfterSeconds: number;
   retryAfterMinutes: number;
@@ -9,7 +9,7 @@ interface FailureEntry {
   windowStart: number;
 }
 
-export interface RateLimiterOptions {
+interface RateLimiterOptions {
   maxAttempts?: number;
   windowMs?: number;
   failureDelayMs?: number;

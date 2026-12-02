@@ -1,6 +1,6 @@
 import type { BlockKind, BlockOrderItem, Guide } from './schemas/guide';
 
-export interface BlockTypeMeta {
+interface BlockTypeMeta {
   kind: BlockKind;
   label: string;
   description: string;

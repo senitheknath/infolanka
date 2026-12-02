@@ -1,6 +1,6 @@
 import { useApp } from '../../contexts/appContextStore';
 
-export type BrandLogoVariant = 'main' | 'horizontal';
+type BrandLogoVariant = 'main' | 'horizontal';
 
 export function BrandLogo({
   size = 34,

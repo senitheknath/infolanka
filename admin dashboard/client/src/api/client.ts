@@ -8,7 +8,7 @@ import type {
   UserRole,
 } from '@shared/index';
 
-export interface FieldIssue {
+interface FieldIssue {
   path: string;
   message: string;
   code?: string;

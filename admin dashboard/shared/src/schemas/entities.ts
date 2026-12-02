@@ -1,16 +1,13 @@
 import { z } from 'zod';
 import { isSafeHttpUrl, isValidSriLankanPhone } from '../parsers';
 
-export const LocalizedTextSchema = z.object({
+const LocalizedTextSchema = z.object({
   en: z.string().default(''),
   si: z.string().default(''),
   ta: z.string().default(''),
 });
 
-export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
-
-export const EntityStatusSchema = z.enum(['active', 'archived']);
-export type EntityStatus = z.infer<typeof EntityStatusSchema>;
+const EntityStatusSchema = z.enum(['active', 'archived']);
 
 export const DateOnlySchema = z
   .string()
@@ -26,7 +23,7 @@ export const ContactTypeSchema = z.enum([
 ]);
 export type ContactType = z.infer<typeof ContactTypeSchema>;
 
-export const ContactGeoSchema = z.object({
+const ContactGeoSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
 });

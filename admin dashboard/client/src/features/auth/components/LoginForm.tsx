@@ -3,7 +3,7 @@ import { Loader2, Lock, User } from 'lucide-react';
 import { PasswordField } from './PasswordField';
 import { TextField } from './TextField';
 
-export interface LoginFormLabels {
+interface LoginFormLabels {
   title: string;
   username: string;
   password: string;

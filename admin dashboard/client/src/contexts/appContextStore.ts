@@ -13,7 +13,7 @@ export interface ToastItem {
   onAction?: () => void;
 }
 
-export interface AppContextValue {
+interface AppContextValue {
   actor: ActorIdentity;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;

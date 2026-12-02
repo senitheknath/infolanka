@@ -47,7 +47,7 @@ import { BrandLogo } from '../common/BrandLogo';
 
 export type CitizenPreviewMode = 'guide' | 'search_card' | 'home_preview';
 
-export interface CitizenGuideViewProps {
+interface CitizenGuideViewProps {
   guide: Guide;
   locale: LocaleCode;
   contacts: Contact[];

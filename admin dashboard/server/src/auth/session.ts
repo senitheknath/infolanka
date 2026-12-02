@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import type { Request, Response } from 'express';
 import type { UserRole } from '../../../shared/src/index';
 
-export const SESSION_COOKIE_NAME = 'taprofind_session';
-export const DEFAULT_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const SESSION_COOKIE_NAME = 'taprofind_session';
+const DEFAULT_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 
 export interface SessionUser {
   username: string;
@@ -63,7 +63,7 @@ export class SessionStore {
   }
 }
 
-export function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
   if (!cookieHeader) return {};
   const out: Record<string, string> = {};
   for (const part of cookieHeader.split(';')) {
