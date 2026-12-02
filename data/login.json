@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-12-02T18:09:38.752Z",
+  "accounts": [
+    {
+      "id": "admin1",
+      "password": "scrypt:aadfb0e97ee4e93dc7ffbbede0c4c296:8daee5a9d1938dc00d2751e7553723a2c3fd3ad091a463555ec39baa2881945e7d482b787212234dc6efc355eae2cde4665afbf18ec2042f8ce00c979ee3222c"
+    },
+    {
+      "id": "admin2",
+      "password": "scrypt:ea0d569b9476cae9576ae72cbc738c41:e0f8fe413c2f62e79855cff8ea626ef8bde64b1dee8c54a7959108a224d8c9465b370a79fddda886fc0b036e24ca3c90460e193776d7f54db0b1d1c1664390c9"
+    }
+  ]
+}
