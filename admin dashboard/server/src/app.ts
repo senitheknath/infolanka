@@ -157,12 +157,12 @@ export function createApp(options: CreateAppOptions = {}) {
   // Create guide
   app.post('/api/guides', async (req, res, next) => {
     try {
-      const { actorName } = readActor(req);
+      const { actorName, actorRole } = readActor(req);
       const body =
         req.body && typeof req.body === 'object' && 'guide' in req.body
           ? (req.body as { guide: unknown }).guide
           : req.body;
-      const result = await storage.createGuide(body, actorName);
+      const result = await storage.createGuide(body, actorName, actorRole);
       res.status(201).json({
         guide: result.guide,
         revision: result.revision,
@@ -272,8 +272,13 @@ export function createApp(options: CreateAppOptions = {}) {
       if (!Number.isInteger(versionNum) || versionNum < 1) {
         throw new HttpError(400, 'INVALID_VERSION', 'Version must be a positive integer');
       }
-      const { actorName } = readActor(req);
-      const result = await storage.restoreVersion(String(req.params.id), versionNum, actorName);
+      const { actorName, actorRole } = readActor(req);
+      const result = await storage.restoreVersion(
+        String(req.params.id),
+        versionNum,
+        actorName,
+        actorRole,
+      );
       const versions = await storage.listVersions(result.guide.id);
       res.json({
         guide: result.guide,
@@ -338,10 +343,17 @@ export function createApp(options: CreateAppOptions = {}) {
     }
   });
 
-  // Archive guide (move to _trash)
+  // Archive guide (move to _trash) or permanently delete when ?permanent=true
   app.delete('/api/guides/:slug', async (req, res, next) => {
     try {
-      const result = await storage.archiveGuide(String(req.params.slug));
+      const { actorName, actorRole } = readActor(req);
+      const permanent = req.query.permanent === 'true';
+      const result = await storage.archiveGuide(
+        String(req.params.slug),
+        actorName,
+        actorRole,
+        permanent,
+      );
       res.json({ ok: true, ...result });
     } catch (err) {
       next(err);
@@ -391,11 +403,17 @@ export function createApp(options: CreateAppOptions = {}) {
 
     app.post(`/api/${collection}`, async (req, res, next) => {
       try {
+        const { actorName, actorRole } = readActor(req);
         const payload =
           req.body && typeof req.body === 'object' && 'item' in req.body
             ? (req.body as { item: unknown }).item
             : req.body;
-        const created = await storage.createCollectionItem(collection, payload);
+        const created = await storage.createCollectionItem(
+          collection,
+          payload,
+          actorName,
+          actorRole,
+        );
         res.status(201).json({
           item: created.item,
           revision: created.revision,
@@ -409,6 +427,7 @@ export function createApp(options: CreateAppOptions = {}) {
 
     app.put(`/api/${collection}/:id`, async (req, res, next) => {
       try {
+        const { actorName, actorRole } = readActor(req);
         const bodyObj = req.body as Record<string, unknown>;
         const payload =
           bodyObj && typeof bodyObj === 'object' && 'item' in bodyObj ? bodyObj.item : bodyObj;
@@ -421,6 +440,8 @@ export function createApp(options: CreateAppOptions = {}) {
           String(req.params.id),
           payload,
           expectedRevision,
+          actorName,
+          actorRole,
         );
         const usage = await storage.getItemUsage(String(req.params.id));
         res.json({
@@ -436,7 +457,15 @@ export function createApp(options: CreateAppOptions = {}) {
 
     app.delete(`/api/${collection}/:id`, async (req, res, next) => {
       try {
-        const result = await storage.deleteCollectionItem(collection, String(req.params.id));
+        const { actorName, actorRole } = readActor(req);
+        const permanent = req.query.permanent === 'true';
+        const result = await storage.deleteCollectionItem(
+          collection,
+          String(req.params.id),
+          actorName,
+          actorRole,
+          permanent,
+        );
         res.json({ ok: true, ...result });
       } catch (err) {
         next(err);
@@ -484,9 +513,19 @@ export function createApp(options: CreateAppOptions = {}) {
           'File content does not match a valid PNG, JPEG, or WebP image.',
         );
       }
+      const { actorName, actorRole } = readActor(req);
       const filename = sanitizeImageFilename(req.file.originalname, detected);
       const destPath = resolveInsideRoot(storage.paths.media, filename);
       await writeBufferAtomic(destPath, req.file.buffer);
+      await storage.recordActivity({
+        action: 'uploaded',
+        entity_type: 'media',
+        entity_id: filename,
+        title: req.file.originalname,
+        detail: `media/${filename} (${Math.max(1, Math.round(req.file.buffer.length / 1024))} KB)`,
+        uploaded_by: actorName,
+        role: actorRole,
+      });
 
       res.status(201).json({
         filename,
@@ -502,7 +541,14 @@ export function createApp(options: CreateAppOptions = {}) {
 
   app.delete('/api/media/:filename', async (req, res, next) => {
     try {
-      const result = await storage.deleteMedia(String(req.params.filename));
+      const { actorName, actorRole } = readActor(req);
+      const permanent = req.query.permanent === 'true';
+      const result = await storage.deleteMedia(
+        String(req.params.filename),
+        actorName,
+        actorRole,
+        permanent,
+      );
       res.json({ ok: true, ...result });
     } catch (err) {
       next(err);

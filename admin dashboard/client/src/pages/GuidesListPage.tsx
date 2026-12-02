@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Archive, FilePlus2, FileText, Search } from 'lucide-react';
+import { Archive, FilePlus2, FileText, Search, Trash2 } from 'lucide-react';
 import {
   GuideCategorySchema,
   LifecycleStatusSchema,
@@ -13,11 +13,13 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   INPUT_CLASS,
   StatusBadge,
 } from '../components/common/UiPrimitives';
 import { NewGuideModal } from '../components/guides/NewGuideModal';
+import { formatStandardDate } from '../i18n/translations';
 
 export function GuidesListPage() {
   const [items, setItems] = useState<GuideIndexItem[]>([]);
@@ -26,7 +28,13 @@ export function GuidesListPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [newModalOpen, setNewModalOpen] = useState(false);
-  const { notify } = useApp();
+  const [pendingAction, setPendingAction] = useState<{
+    mode: 'archive' | 'delete';
+    slug: string;
+    title: string;
+  } | null>(null);
+  const [processingAction, setProcessingAction] = useState(false);
+  const { notify, t } = useApp();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -36,13 +44,13 @@ export function GuidesListPage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Failed to load guides',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.loadFailed', { items: t('nav.guides').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     load();
@@ -57,18 +65,27 @@ export function GuidesListPage() {
     });
   }, [items, statusFilter, categoryFilter, query]);
 
-  const handleArchive = async (slug: string, title: string) => {
-    if (!window.confirm(`Archive "${title}"? It will be moved safely to /data/_trash.`)) return;
+  const confirmGuideAction = async () => {
+    if (!pendingAction) return;
+    setProcessingAction(true);
     try {
-      await api.deleteGuide(slug);
-      notify({ tone: 'success', title: 'Guide archived', message: `${slug}.json moved to _trash` });
+      if (pendingAction.mode === 'archive') {
+        await api.deleteGuide(pendingAction.slug);
+        notify({ tone: 'success', title: t('msg.guideArchived') });
+      } else {
+        await api.deleteGuide(pendingAction.slug, true);
+        notify({ tone: 'success', title: t('msg.guideDeleted') });
+      }
+      setPendingAction(null);
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Could not archive guide',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.deleteFailed', { item: pendingAction.title }),
+        message: err instanceof Error ? err.message : undefined,
       });
+    } finally {
+      setProcessingAction(false);
     }
   };
 
@@ -77,16 +94,10 @@ export function GuidesListPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Guides</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            Step-by-step citizen information guides saved in{' '}
-            <code className="text-xs">/data/guides</code>.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('nav.guides')}</h1>
         <Button variant="primary" onClick={() => setNewModalOpen(true)}>
           <FilePlus2 className="h-4 w-4" strokeWidth={1.8} />
-          New Guide / Template
+          {t('actions.createGuide')}
         </Button>
       </div>
 
@@ -102,31 +113,31 @@ export function GuidesListPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter by title, service, or slug..."
-              aria-label="Filter guides"
+              placeholder={t('guides.filterPlaceholder')}
+              aria-label={t('guides.filterPlaceholder')}
               className={`${INPUT_CLASS} pl-9`}
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by status"
+            aria-label={t('guides.allStatuses')}
             className={INPUT_CLASS}
           >
-            <option value="all">All statuses</option>
+            <option value="all">{t('guides.allStatuses')}</option>
             {LifecycleStatusSchema.options.map((s) => (
               <option key={s} value={s}>
-                {s.replace('_', ' ')}
+                {t(`status.${s}` as const)}
               </option>
             ))}
           </select>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            aria-label="Filter by category"
+            aria-label={t('guides.allCategories')}
             className={INPUT_CLASS}
           >
-            <option value="all">All categories</option>
+            <option value="all">{t('guides.allCategories')}</option>
             {GuideCategorySchema.options.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -137,23 +148,36 @@ export function GuidesListPage() {
       </Card>
 
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="h-20 animate-pulse rounded-[12px] bg-[var(--color-bg-surface)]"
-            />
-          ))}
+        <div className="py-8 text-sm text-[var(--color-text-muted)]">
+          {t('states.loadingGuides')}
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-6 w-6" strokeWidth={1.8} />}
-          title="No guides match your filters"
-          description="Create a new guide from a template or clear your search filter."
+          title={
+            query.trim()
+              ? t('states.noResultsFor', { query })
+              : items.length === 0
+                ? t('empty.noGuides')
+                : t('states.noResults')
+          }
           action={
-            <Button variant="primary" onClick={() => setNewModalOpen(true)}>
-              New Guide from Template
-            </Button>
+            query.trim() || statusFilter !== 'all' || categoryFilter !== 'all' ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setQuery('');
+                  setStatusFilter('all');
+                  setCategoryFilter('all');
+                }}
+              >
+                {t('actions.clearFilters')}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={() => setNewModalOpen(true)}>
+                {t('actions.createGuide')}
+              </Button>
+            )
           }
         />
       ) : (
@@ -175,52 +199,68 @@ export function GuidesListPage() {
                         {g.title}
                       </Link>
                       <StatusBadge status={g.status} />
-                      {overdue && <Badge tone="danger">Review overdue</Badge>}
+                      {overdue && <Badge tone="danger">{t('status.overdue')}</Badge>}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-[var(--color-text-muted)]">
                       <span className="capitalize">{g.category}</span>
                       <span>·</span>
                       <span className="capitalize">{g.type ?? 'guide'}</span>
                       <span>·</span>
-                      <span>Updated {g.updated_at.slice(0, 10)}</span>
+                      <span>
+                        {t('fields.lastUpdated')}: {formatStandardDate(g.updated_at)}
+                      </span>
                       {g.locale_statuses && (
                         <>
                           <span>·</span>
                           <span className="inline-flex items-center gap-1">
                             EN:{' '}
                             <strong className="text-[var(--color-text-secondary)]">
-                              {g.locale_statuses['en-LK']}
+                              {t(`status.${g.locale_statuses['en-LK']}` as const)}
                             </strong>
                           </span>
                           <span className="inline-flex items-center gap-1">
                             SI:{' '}
                             <strong className="text-[var(--color-text-secondary)]">
-                              {g.locale_statuses['si-LK']}
+                              {t(`status.${g.locale_statuses['si-LK']}` as const)}
                             </strong>
                           </span>
                           <span className="inline-flex items-center gap-1">
                             TA:{' '}
                             <strong className="text-[var(--color-text-secondary)]">
-                              {g.locale_statuses['ta-LK']}
+                              {t(`status.${g.locale_statuses['ta-LK']}` as const)}
                             </strong>
                           </span>
                         </>
                       )}
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Link to={`/guides/${g.slug}`}>
                       <Button variant="primary" size="sm">
-                        Edit & Preview
+                        {t('actions.openEditor')}
                       </Button>
                     </Link>
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label={`Archive ${g.title}`}
-                      onClick={() => handleArchive(g.slug, g.title)}
+                      aria-label={`${t('actions.archive')} ${g.title}`}
+                      onClick={() =>
+                        setPendingAction({ mode: 'archive', slug: g.slug, title: g.title })
+                      }
                     >
                       <Archive className="h-4 w-4" strokeWidth={1.8} />
+                      {t('actions.archive')}
+                    </Button>
+                    <Button
+                      variant="danger-ghost"
+                      size="sm"
+                      aria-label={`${t('actions.delete')} ${g.title}`}
+                      onClick={() =>
+                        setPendingAction({ mode: 'delete', slug: g.slug, title: g.title })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+                      {t('actions.delete')}
                     </Button>
                   </div>
                 </div>
@@ -231,6 +271,25 @@ export function GuidesListPage() {
       )}
 
       <NewGuideModal open={newModalOpen} onClose={() => setNewModalOpen(false)} />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={
+          pendingAction?.mode === 'archive'
+            ? t('confirm.archiveTitle', { item: pendingAction.title })
+            : t('confirm.deleteTitle', { item: pendingAction?.title ?? '' })
+        }
+        body={
+          pendingAction?.mode === 'archive' ? t('confirm.archiveBody') : t('confirm.deleteBody')
+        }
+        confirmLabel={
+          pendingAction?.mode === 'archive' ? t('actions.archive') : t('actions.delete')
+        }
+        confirmVariant={pendingAction?.mode === 'archive' ? 'primary' : 'danger'}
+        busy={processingAction}
+        onConfirm={() => void confirmGuideAction()}
+        onCancel={() => setPendingAction(null)}
+      />
     </div>
   );
 }

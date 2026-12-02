@@ -27,7 +27,7 @@ export function NewGuideModal({ open, onClose }: { open: boolean; onClose: () =>
   const [selectedTemplate, setSelectedTemplate] = useState<GuideTemplateMeta['id'] | 'blank'>(
     'apply',
   );
-  const { actor, notify } = useApp();
+  const { actor, notify, t } = useApp();
   const navigate = useNavigate();
 
   const {
@@ -64,15 +64,14 @@ export function NewGuideModal({ open, onClose }: { open: boolean; onClose: () =>
         createdSlug = res.guide.slug;
         notify({
           tone: 'info',
-          title: 'Slug adjusted for uniqueness',
-          message: `Saved with URL slug "${createdSlug}".`,
+          title: t('msg.slugAdjusted'),
+          message: createdSlug,
         });
       }
 
       notify({
         tone: 'success',
-        title: 'Guide created',
-        message: `Draft saved as ${createdSlug}.json`,
+        title: t('msg.guideCreated'),
       });
       reset();
       onClose();
@@ -80,48 +79,42 @@ export function NewGuideModal({ open, onClose }: { open: boolean; onClose: () =>
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Could not create guide',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.saveFailed', { item: t('citizen.guideLabel').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     }
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Create a New Citizen Guide"
-      subtitle="Start from a structured phase template or a blank guide. No JSON required."
-      maxWidth="max-w-2xl"
-    >
+    <Modal open={open} onClose={onClose} title={t('newGuide.title')} maxWidth="max-w-2xl">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="new-guide-title" className={LABEL_CLASS}>
-              Guide Title (English) *
+              {t('fields.title')} *
             </label>
             <input
               id="new-guide-title"
               type="text"
               {...register('title')}
-              placeholder="e.g. How to get a TIN"
+              placeholder={t('newGuide.titlePlaceholder')}
               className={INPUT_CLASS}
             />
             {errors.title && (
               <p className="mt-1 text-xs font-medium text-[var(--color-semantic-danger)]">
-                {errors.title.message}
+                {t('msg.titleRequired')}
               </p>
             )}
           </div>
           <div>
             <label htmlFor="new-guide-service" className={LABEL_CLASS}>
-              Service Name
+              {t('fields.serviceName')}
             </label>
             <input
               id="new-guide-service"
               type="text"
               {...register('serviceName')}
-              placeholder="e.g. Taxpayer Identification Number"
+              placeholder={t('newGuide.servicePlaceholder')}
               className={INPUT_CLASS}
             />
           </div>
@@ -129,19 +122,19 @@ export function NewGuideModal({ open, onClose }: { open: boolean; onClose: () =>
 
         <div>
           <label htmlFor="new-guide-category" className={LABEL_CLASS}>
-            Category
+            {t('fields.category')}
           </label>
           <select id="new-guide-category" {...register('category')} className={INPUT_CLASS}>
             {GuideCategorySchema.options.map((cat) => (
               <option key={cat} value={cat}>
-                {cat.replace('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                {cat.replace('-', ' ')}
               </option>
             ))}
           </select>
         </div>
 
         <div>
-          <span className={LABEL_CLASS}>Choose Starting Template</span>
+          <span className={LABEL_CLASS}>{t('newGuide.chooseTemplate')}</span>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {GUIDE_TEMPLATES.map((tpl) => {
               const active = selectedTemplate === tpl.id;
@@ -161,11 +154,8 @@ export function NewGuideModal({ open, onClose }: { open: boolean; onClose: () =>
                       className="h-4 w-4 text-[var(--color-action-primary)]"
                       strokeWidth={1.8}
                     />
-                    {tpl.name}
+                    {t(`template.${tpl.id}` as const)}
                   </div>
-                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                    {tpl.description}
-                  </p>
                 </button>
               );
             })}
@@ -184,21 +174,18 @@ export function NewGuideModal({ open, onClose }: { open: boolean; onClose: () =>
                   className="h-4 w-4 text-[var(--color-text-secondary)]"
                   strokeWidth={1.8}
                 />
-                Blank Guide
+                {t('newGuide.blankTitle')}
               </div>
-              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                Start with a single empty step and add blocks manually.
-              </p>
             </button>
           </div>
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('actions.cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create & Open Editor'}
+            {isSubmitting ? t('states.creating') : t('actions.createGuide')}
           </Button>
         </div>
       </form>

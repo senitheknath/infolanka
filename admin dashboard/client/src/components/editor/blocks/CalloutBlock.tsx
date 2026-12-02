@@ -1,8 +1,10 @@
+import { useApp } from '../../../contexts/appContextStore';
 import { INPUT_CLASS, LABEL_CLASS } from '../../common/UiPrimitives';
 import { RichTextField } from '../RichTextField';
 import type { BlockEditorProps } from './BlockSharedTypes';
 
 export function CalloutBlock({ refId, guide, locale, onChangeGuide }: BlockEditorProps) {
+  const { t } = useApp();
   const callout = (guide.callouts ?? []).find((c) => c.id === refId);
   if (!callout) return null;
 
@@ -34,7 +36,7 @@ export function CalloutBlock({ refId, guide, locale, onChangeGuide }: BlockEdito
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label className={LABEL_CLASS}>Callout Style</label>
+          <label className={LABEL_CLASS}>{t('editor.calloutStyle')}</label>
           <select
             value={callout.kind}
             onChange={(e) =>
@@ -47,31 +49,34 @@ export function CalloutBlock({ refId, guide, locale, onChangeGuide }: BlockEdito
             }
             className={INPUT_CLASS}
           >
-            <option value="warning">Warning</option>
-            <option value="tip">Helpful Tip</option>
-            <option value="info">Information</option>
+            <option value="warning">{t('editor.calloutWarning')}</option>
+            <option value="tip">{t('editor.calloutTip')}</option>
+            <option value="info">{t('editor.calloutInfo')}</option>
           </select>
         </div>
         <div className="sm:col-span-2">
-          <label className={LABEL_CLASS}>Callout Heading ({locale})</label>
+          <label className={LABEL_CLASS}>
+            {t('editor.calloutHeading')} ({locale})
+          </label>
           <input
             type="text"
             lang={langAttr}
             value={content.title}
             onChange={(e) => updateContent({ title: e.target.value })}
-            placeholder="e.g. Important deadline or scam caution"
             className={INPUT_CLASS}
           />
         </div>
       </div>
 
       <div>
-        <label className={LABEL_CLASS}>Message ({locale})</label>
+        <label className={LABEL_CLASS}>
+          {t('editor.calloutMessage')} ({locale})
+        </label>
         <RichTextField
           value={content.body}
           onChange={(md) => updateContent({ body: md })}
           lang={langAttr}
-          ariaLabel="Callout message"
+          ariaLabel={t('editor.calloutMessage')}
         />
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { useApp } from '../../../contexts/appContextStore';
 import { SearchOrCreatePicker } from '../SearchOrCreatePicker';
 import type { BlockEditorProps } from './BlockSharedTypes';
 
@@ -11,6 +12,7 @@ export function ContactBlock({
   guides,
   onRefreshCollections,
 }: BlockEditorProps) {
+  const { t } = useApp();
   const isPlaceholder = refId.startsWith('ct_unassigned_');
   const attached = isPlaceholder ? undefined : contacts.find((c) => c.id === refId);
 
@@ -18,7 +20,7 @@ export function ContactBlock({
     <div className="space-y-2">
       <SearchOrCreatePicker
         kind="contacts"
-        label="Attached Guide Contact"
+        label={t('citizen.contactsTitle')}
         singleSelect
         selectedIds={attached ? [refId] : []}
         onAdd={(newId) => {

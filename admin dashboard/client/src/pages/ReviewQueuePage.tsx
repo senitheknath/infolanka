@@ -5,11 +5,12 @@ import type { Guide } from '@shared/index';
 import { api } from '../api/client';
 import { useApp } from '../contexts/appContextStore';
 import { Badge, Button, Card, EmptyState, StatusBadge } from '../components/common/UiPrimitives';
+import { formatStandardDate } from '../i18n/translations';
 
 export function ReviewQueuePage() {
   const [guides, setGuides] = useState<Array<{ guide: Guide; revision: string }>>([]);
   const [loading, setLoading] = useState(true);
-  const { actor, notify } = useApp();
+  const { actor, notify, t } = useApp();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -23,13 +24,13 @@ export function ReviewQueuePage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Failed to load review queue',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.loadFailed', { items: t('nav.reviewQueue').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     load();
@@ -38,13 +39,13 @@ export function ReviewQueuePage() {
   const handleApprove = async (g: Guide) => {
     try {
       await api.approveGuide(g.id);
-      notify({ tone: 'success', title: 'Guide approved', message: g.locales['en-LK'].title });
+      notify({ tone: 'success', title: t('msg.guideApproved'), message: g.locales['en-LK'].title });
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Approval blocked',
-        message: err instanceof Error ? err.message : 'Cannot approve',
+        title: t('msg.workflowBlocked'),
+        message: err instanceof Error ? err.message : undefined,
       });
     }
   };
@@ -52,13 +53,17 @@ export function ReviewQueuePage() {
   const handlePublish = async (g: Guide) => {
     try {
       await api.publishGuide(g.id);
-      notify({ tone: 'success', title: 'Guide published!', message: g.locales['en-LK'].title });
+      notify({
+        tone: 'success',
+        title: t('msg.guidePublished'),
+        message: g.locales['en-LK'].title,
+      });
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Publish blocked',
-        message: err instanceof Error ? err.message : 'Check validation checklist in editor',
+        title: t('msg.workflowBlocked'),
+        message: err instanceof Error ? err.message : undefined,
       });
     }
   };
@@ -66,25 +71,17 @@ export function ReviewQueuePage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Review Queue</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            Guides awaiting editorial approval or final publication. Authors cannot approve their
-            own guides.
-          </p>
-        </div>
-        <Badge tone="primary">
-          Active role: {actor.name} ({actor.role})
-        </Badge>
+        <h1 className="text-2xl font-bold">{t('nav.reviewQueue')}</h1>
       </div>
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-[12px] bg-[var(--color-bg-surface)]" />
+        <div className="py-8 text-sm text-[var(--color-text-muted)]">
+          {t('states.loadingQueue')}
+        </div>
       ) : guides.length === 0 ? (
         <EmptyState
           icon={<ClipboardCheck className="h-6 w-6" />}
-          title="Review queue is empty"
-          description="Submit a draft guide for review inside the guide editor to see it here."
+          title={t('empty.noReviewQueue')}
         />
       ) : (
         <div className="space-y-3">
@@ -109,21 +106,20 @@ export function ReviewQueuePage() {
                       {unresolvedComments > 0 && (
                         <Badge tone="purple">
                           <MessageSquare className="h-3 w-3" />
-                          {unresolvedComments} open comment{unresolvedComments === 1 ? '' : 's'}
+                          {t('review.openComments', { count: unresolvedComments })}
                         </Badge>
                       )}
                     </div>
                     <div className="text-xs text-[var(--color-text-muted)]">
-                      Author: <strong>{g.lifecycle.created_by || 'Unknown'}</strong> · Updated{' '}
-                      {g.lifecycle.updated_at.slice(0, 10)} · {g.steps.length} steps
+                      {t('fields.owner')}:{' '}
+                      <strong>{g.lifecycle.created_by || t('fields.none')}</strong> ·{' '}
+                      {t('fields.lastUpdated')}: {formatStandardDate(g.lifecycle.updated_at)} ·{' '}
+                      {t('guides.stepsCount', { count: g.steps.length })}
                     </div>
                     {g.lifecycle.status === 'in_review' && isAuthorSelf && (
                       <div className="mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--color-semantic-warning)]">
                         <ShieldAlert className="h-3.5 w-3.5" />
-                        <span>
-                          You authored this guide — switch to a Reviewer/Publisher in Settings to
-                          approve.
-                        </span>
+                        <span>{t('review.selfApprovalNote')}</span>
                       </div>
                     )}
                   </div>
@@ -131,7 +127,7 @@ export function ReviewQueuePage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Link to={`/guides/${g.slug}`}>
                       <Button size="sm" variant="secondary">
-                        Open in Editor
+                        {t('actions.openEditor')}
                       </Button>
                     </Link>
 
@@ -140,10 +136,10 @@ export function ReviewQueuePage() {
                         size="sm"
                         variant="primary"
                         disabled={actor.role === 'author' || isAuthorSelf}
-                        onClick={() => handleApprove(g)}
+                        onClick={() => void handleApprove(g)}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Approve
+                        {t('actions.approveGuide')}
                       </Button>
                     )}
 
@@ -152,10 +148,10 @@ export function ReviewQueuePage() {
                         size="sm"
                         variant="success"
                         disabled={actor.role !== 'publisher' && actor.role !== 'admin'}
-                        onClick={() => handlePublish(g)}
+                        onClick={() => void handlePublish(g)}
                       >
                         <Sparkles className="h-3.5 w-3.5" />
-                        Publish
+                        {t('actions.publishGuide')}
                       </Button>
                     )}
                   </div>

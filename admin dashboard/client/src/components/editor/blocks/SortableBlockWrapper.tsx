@@ -35,7 +35,7 @@ export function SortableBlockWrapper({
   onToggleResolveComment,
   children,
 }: SortableBlockWrapperProps) {
-  const { actor } = useApp();
+  const { actor, t } = useApp();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [draftComment, setDraftComment] = useState('');
 
@@ -50,7 +50,8 @@ export function SortableBlockWrapper({
   };
 
   const meta = BLOCK_TYPES.find((b) => b.kind === kind);
-  const blockLabel = kind === 'step' && stepOrder ? `Step ${stepOrder}` : (meta?.label ?? kind);
+  const blockLabel =
+    kind === 'step' && stepOrder ? `${t('citizen.stepLabel')} ${stepOrder}` : (meta?.label ?? kind);
   const unresolvedCount = comments.filter((c) => !c.resolved).length;
 
   const submitComment = () => {
@@ -87,7 +88,7 @@ export function SortableBlockWrapper({
             type="button"
             {...attributes}
             {...listeners}
-            aria-label={`Drag to reorder ${blockLabel}`}
+            aria-label={`${t('editor.dragBlock')} ${blockLabel}`}
             className="rounded p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)] cursor-grab active:cursor-grabbing"
           >
             <GripVertical className="h-4 w-4" strokeWidth={1.8} />
@@ -104,7 +105,7 @@ export function SortableBlockWrapper({
               e.stopPropagation();
               setCommentsOpen((prev) => !prev);
             }}
-            aria-label={`Toggle review comments for ${blockLabel}`}
+            aria-label={`${t('editor.toggleNotes')} ${blockLabel}`}
             className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium cursor-pointer ${
               unresolvedCount > 0
                 ? 'bg-[var(--color-semantic-info-purple-soft)] text-[var(--color-semantic-info-purple)]'
@@ -122,8 +123,7 @@ export function SortableBlockWrapper({
                 e.stopPropagation();
                 onDuplicate();
               }}
-              title="Duplicate block"
-              aria-label={`Duplicate ${blockLabel}`}
+              aria-label={`${t('actions.duplicate')} ${blockLabel}`}
               className="rounded-lg p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               <Copy className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -136,8 +136,7 @@ export function SortableBlockWrapper({
               e.stopPropagation();
               onDelete();
             }}
-            title="Delete block (can undo)"
-            aria-label={`Delete ${blockLabel}`}
+            aria-label={`${t('actions.remove')} ${blockLabel}`}
             className="rounded-lg p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-semantic-danger-soft)] hover:text-[var(--color-semantic-danger)] cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -155,7 +154,7 @@ export function SortableBlockWrapper({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="text-xs font-semibold text-[var(--color-text-secondary)]">
-            Block Review Comments ({comments.length})
+            {t('editor.blockComments', { count: comments.length })}
           </div>
 
           {comments.map((c) => (
@@ -180,7 +179,7 @@ export function SortableBlockWrapper({
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-semantic-success)] cursor-pointer"
                 >
                   <Check className="h-3 w-3" />
-                  {c.resolved ? 'Reopen' : 'Resolve'}
+                  {c.resolved ? t('actions.reopen') : t('actions.resolve')}
                 </button>
               </div>
               <p className="mt-1 text-[var(--color-text-secondary)]">{c.body}</p>
@@ -198,7 +197,7 @@ export function SortableBlockWrapper({
                   submitComment();
                 }
               }}
-              placeholder="Add review note for this block..."
+              placeholder={t('editor.blockNotePlaceholder')}
               className={INPUT_CLASS}
             />
             <button
@@ -207,7 +206,7 @@ export function SortableBlockWrapper({
               className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--color-action-primary)] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
             >
               <Send className="h-3.5 w-3.5" />
-              Post
+              {t('actions.postNote')}
             </button>
           </div>
         </div>

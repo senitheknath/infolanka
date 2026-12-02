@@ -7,10 +7,7 @@
   "category": "identity",
   "service_name": "National Identity Card",
   "variant": "lost",
-  "agency_ids": [
-    "ag_01m8tj5f7gt79egped7cz5qmxz",
-    "ag_01m8tj5f7jvsjsmjj7mv93h1vs"
-  ],
+  "agency_ids": [],
   "documents": [
     {
       "document_id": "doc_01m8tj5f7j6vmjz1dd2pyqwwf0",
@@ -123,9 +120,7 @@
     "duration": "P10Y"
   },
   "related": [],
-  "sources": [
-    "src_01m8tj5f7jbjpb7w752g7kc1kc"
-  ],
+  "sources": [],
   "contact_ids": [
     "ct_01m8tj5f7jn761m7qvcnp6k641",
     "ct_01m8tj5f7j2ctnn674kq52k27r"
@@ -195,13 +190,13 @@
   "locales": {
     "en-LK": {
       "status": "draft",
-      "title": "[SAMPLE] Replace a lost National Identity Card",
-      "summary": "SAMPLE PLACEHOLDER GUIDE: Follow these example steps to understand how a citizen guide for replacing a lost NIC is structured. Replace all placeholder fees, links, and procedures with verified government details before publishing.",
+      "title": "",
+      "summary": "",
       "eligibility": [
         "[SAMPLE] Sri Lankan citizens aged 15 and above whose NIC was lost or stolen",
         "[SAMPLE] Applicants holding a certified police report extract"
       ],
-      "outcome": "[SAMPLE] A duplicate National Identity Card issued with your original NIC number.",
+      "outcome": "",
       "steps": {
         "st_01m8tj5f7j4maep4weebd24r76": {
           "title": "[SAMPLE] File a lost-card complaint at the Police Station",
@@ -311,8 +306,8 @@
     "last_verified": "2026-12-02",
     "next_review_due": "2027-05-31",
     "created_by": "Sample Seeder",
-    "updated_by": "Sample Seeder",
+    "updated_by": "Chief Editor",
     "created_at": "2026-12-02T05:03:18.768Z",
-    "updated_at": "2026-12-02T05:03:18.768Z"
+    "updated_at": "2026-12-02T06:39:25.175Z"
   }
 }

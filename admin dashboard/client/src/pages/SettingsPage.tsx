@@ -1,183 +1,146 @@
-import { useEffect, useState } from 'react';
-import { Check, Database, Palette, Shield } from 'lucide-react';
-import { UserRoleSchema, type UserRole } from '@shared/index';
-import { api } from '../api/client';
-import { PRESET_ACTORS, useApp, type ThemeMode } from '../contexts/appContextStore';
-import { Card, INPUT_CLASS, LABEL_CLASS } from '../components/common/UiPrimitives';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Lock, Palette, Shield } from 'lucide-react';
+import { useApp, type ThemeMode } from '../contexts/appContextStore';
+import { Badge, Card, INPUT_CLASS, LABEL_CLASS } from '../components/common/UiPrimitives';
 
 export function SettingsPage() {
-  const { actor, setActor, theme, setTheme, notify } = useApp();
-  const [health, setHealth] = useState<{
-    ok: boolean;
-    dataRoot: string;
-    counts: Record<string, number>;
-  } | null>(null);
+  const { actor, theme, setTheme, t } = useApp();
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
+    { value: 'light', label: t('settings.themeLight') },
+    { value: 'dark', label: t('settings.themeDark') },
+  ];
+
+  const selectedOption = THEME_OPTIONS.find((opt) => opt.value === theme) ?? THEME_OPTIONS[0];
+
+  // Close dropdown when clicking outside or pressing Escape
   useEffect(() => {
-    api
-      .health()
-      .then(setHealth)
-      .catch(() => setHealth(null));
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          Simulate officer roles for workflow testing, switch accessibility themes, and inspect
-          storage.
-        </p>
+        <h1 className="text-2xl font-bold">{t('nav.settings')}</h1>
       </div>
 
-      {/* Role Switcher */}
+      {/* Officer Role (Read-only) */}
+      <Card className="p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Shield className="h-5 w-5 text-[var(--color-action-primary)]" strokeWidth={1.8} />
+            <h2 className="text-base font-bold">{t('settings.officerRoleTitle')}</h2>
+          </div>
+          <Badge tone="neutral">
+            <Lock className="h-3 w-3" strokeWidth={1.8} />
+            {t('settings.readOnly')}
+          </Badge>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-3.5 py-2.5">
+            <div className="text-xs font-semibold text-[var(--color-text-muted)]">
+              {t('fields.officerName')}
+            </div>
+            <div className="mt-0.5 text-sm font-bold text-[var(--color-text-primary)]">
+              {actor.name}
+            </div>
+          </div>
+
+          <div className="rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-3.5 py-2.5">
+            <div className="text-xs font-semibold text-[var(--color-text-muted)]">
+              {t('fields.assignedRole')}
+            </div>
+            <div className="mt-0.5 flex items-center gap-2">
+              <span className="text-sm font-bold capitalize text-[var(--color-text-primary)]">
+                {actor.role}
+              </span>
+              <Badge tone="primary" className="uppercase">
+                {actor.role}
+              </Badge>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* System Theme Dropdown */}
       <Card className="p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-[var(--color-action-primary)]" strokeWidth={1.8} />
-          <div>
-            <h2 className="text-base font-bold">Officer Role Simulator (v1 Auth Boundary)</h2>
-            <p className="text-xs text-[var(--color-text-secondary)]">
-              Enforces editorial separation of duties: the officer who authored a guide cannot
-              approve it.
-            </p>
-          </div>
+          <Palette className="h-5 w-5 text-[var(--color-action-primary)]" />
+          <h2 className="text-base font-bold">{t('settings.systemThemeTitle')}</h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {PRESET_ACTORS.map((preset) => {
-            const active = actor.name === preset.actor.name && actor.role === preset.actor.role;
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => {
-                  setActor(preset.actor);
-                  notify({ tone: 'info', title: `Switched to ${preset.label}` });
-                }}
-                className={`flex items-center justify-between rounded-[12px] border p-3 text-left text-sm font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[var(--color-action-primary)] bg-[var(--color-action-primary-soft)] text-[var(--color-action-primary)]'
-                    : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] hover:bg-[var(--color-bg-surface-subtle)]'
-                }`}
-              >
-                <span>{preset.label}</span>
-                {active && <Check className="h-4 w-4" />}
-              </button>
-            );
-          })}
-        </div>
+        <div className="max-w-sm" ref={dropdownRef}>
+          <label id="system-theme-label" className={LABEL_CLASS}>
+            {t('fields.appearance')}
+          </label>
 
-        <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-          <div>
-            <label htmlFor="custom-actor-name" className={LABEL_CLASS}>
-              Officer Display Name
-            </label>
-            <input
-              id="custom-actor-name"
-              type="text"
-              value={actor.name}
-              onChange={(e) => setActor({ ...actor, name: e.target.value })}
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label htmlFor="custom-actor-role" className={LABEL_CLASS}>
-              Permission Role
-            </label>
-            <select
-              id="custom-actor-role"
-              value={actor.role}
-              onChange={(e) => setActor({ ...actor, role: e.target.value as UserRole })}
-              className={INPUT_CLASS}
+          <div className="relative mt-1">
+            {/* Trigger Button */}
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={open}
+              aria-labelledby="system-theme-label"
+              onClick={() => setOpen((prev) => !prev)}
+              className={`${INPUT_CLASS} flex w-full items-center justify-between rounded-[12px] text-left outline-none focus:outline-none focus-visible:outline-none`}
             >
-              {UserRoleSchema.options.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </Card>
-
-      {/* Theme Switcher */}
-      <Card className="p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Palette className="h-5 w-5 text-[var(--color-action-primary)]" strokeWidth={1.8} />
-          <div>
-            <h2 className="text-base font-bold">Design System Theme Mode</h2>
-            <p className="text-xs text-[var(--color-text-secondary)]">
-              WCAG AA calibrated tokens from the Sri Lanka Information Center design system.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {(
-            [
-              {
-                id: 'light',
-                label: 'Light (Default)',
-                desc: 'Clean civic canvas (#F4F7FC) with #005FB8 WCAG AA actions.',
-              },
-              {
-                id: 'dark',
-                label: 'Dark Mode',
-                desc: 'Low-glare navy surface (#121E37) with calibrated azure tokens.',
-              },
-              {
-                id: 'high-contrast',
-                label: 'High Contrast (HC)',
-                desc: 'Maximum legibility borders & text (#000000 on #FFFFFF).',
-              },
-            ] as const
-          ).map((opt) => {
-            const active = theme === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setTheme(opt.id as ThemeMode)}
-                className={`rounded-[12px] border p-3.5 text-left transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[var(--color-action-primary)] bg-[var(--color-action-primary-soft)]'
-                    : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] hover:bg-[var(--color-bg-surface-subtle)]'
+              <span>{selectedOption.label}</span>
+              <ChevronDown
+                className={`h-4 w-4 text-[var(--color-text-muted)] transition-transform duration-150 ${
+                  open ? 'rotate-180' : ''
                 }`}
-              >
-                <div className="flex items-center justify-between text-sm font-bold">
-                  <span>{opt.label}</span>
-                  {active && <Check className="h-4 w-4 text-[var(--color-action-primary)]" />}
-                </div>
-                <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{opt.desc}</p>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+              />
+            </button>
 
-      {/* Storage Info */}
-      <Card className="p-5 space-y-2">
-        <div className="flex items-center gap-2">
-          <Database className="h-5 w-5 text-[var(--color-action-primary)]" strokeWidth={1.8} />
-          <h2 className="text-base font-bold">Local File Storage</h2>
-        </div>
-        {health ? (
-          <div className="text-xs text-[var(--color-text-secondary)] space-y-1">
-            <p>
-              Data path:{' '}
-              <code className="font-mono text-[var(--color-text-primary)]">{health.dataRoot}</code>
-            </p>
-            <p>
-              Guides: {health.counts.guides} · Contacts: {health.counts.contacts} · Agencies:{' '}
-              {health.counts.agencies} · Documents: {health.counts.documents} · Sources:{' '}
-              {health.counts.sources}
-            </p>
+            {/* Custom Rounded Dropdown Menu */}
+            {open && (
+              <ul
+                role="listbox"
+                aria-labelledby="system-theme-label"
+                className="absolute left-0 right-0 z-20 mt-1.5 overflow-hidden rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface,var(--color-bg-canvas))] p-1 shadow-lg"
+              >
+                {THEME_OPTIONS.map((option) => {
+                  const isSelected = option.value === theme;
+                  return (
+                    <li
+                      key={option.value}
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        setTheme(option.value);
+                        setOpen(false);
+                      }}
+                      className={`flex cursor-pointer items-center justify-between rounded-[8px] px-3 py-2 text-sm transition-colors ${
+                        isSelected
+                          ? 'bg-[var(--color-action-primary)]/15 font-semibold text-[var(--color-action-primary)]'
+                          : 'text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]'
+                      }`}
+                    >
+                      <span>{option.label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
-        ) : (
-          <p className="text-xs text-[var(--color-semantic-danger)]">
-            Unable to connect to backend server on port 3001.
-          </p>
-        )}
+        </div>
       </Card>
     </div>
   );

@@ -38,7 +38,7 @@ interface SearchOrCreatePickerProps {
 export function SearchOrCreatePicker({
   kind,
   label,
-  placeholder = 'Search by name, phone, Sinhala, or Tamil...',
+  placeholder,
   selectedIds,
   onAdd,
   onRemove,
@@ -54,7 +54,8 @@ export function SearchOrCreatePicker({
   const [open, setOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const { notify } = useApp();
+  const { notify, t } = useApp();
+  const resolvedPlaceholder = placeholder ?? t('editor.pickerPlaceholder');
 
   const entries = useMemo(() => {
     if (kind === 'contacts') {
@@ -161,15 +162,17 @@ export function SearchOrCreatePicker({
                 <span className="font-semibold text-[var(--color-text-primary)]">{item.title}</span>
                 {kind !== 'guides' && (
                   <span className="text-[10px] text-[var(--color-text-muted)]">
-                    · Used in {item.usedInCount} guide{item.usedInCount === 1 ? '' : 's'}
+                    ·{' '}
+                    {item.usedInCount === 1
+                      ? t('usage.badgeSingle')
+                      : t('usage.badge', { count: item.usedInCount })}
                   </span>
                 )}
                 {kind !== 'guides' && (
                   <button
                     type="button"
                     onClick={() => openEditDrawer(item.id)}
-                    aria-label={`Edit ${item.title}`}
-                    title="Edit shared item (updates all guides using it)"
+                    aria-label={`${t('actions.edit')} ${item.title}`}
                     className="rounded p-0.5 text-[var(--color-action-primary)] hover:bg-white/60 cursor-pointer"
                   >
                     <Edit3 className="h-3 w-3" />
@@ -179,7 +182,7 @@ export function SearchOrCreatePicker({
                   <button
                     type="button"
                     onClick={() => onRemove(item.id)}
-                    aria-label={`Remove ${item.title}`}
+                    aria-label={`${t('actions.remove')} ${item.title}`}
                     className="rounded p-0.5 text-[var(--color-text-muted)] hover:text-[var(--color-semantic-danger)] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -207,7 +210,7 @@ export function SearchOrCreatePicker({
                 setQuery(e.target.value);
                 setOpen(true);
               }}
-              placeholder={placeholder}
+              placeholder={resolvedPlaceholder}
               aria-label={label}
               aria-expanded={open}
               role="combobox"
@@ -217,7 +220,7 @@ export function SearchOrCreatePicker({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Close picker list"
+                aria-label={t('actions.close')}
                 className="absolute top-2 right-2 rounded p-0.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -229,7 +232,7 @@ export function SearchOrCreatePicker({
             <div className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-1.5 shadow-xl">
               {filtered.length === 0 ? (
                 <div className="px-3 py-2 text-xs text-[var(--color-text-muted)]">
-                  No existing matches found.
+                  {t('empty.noMatches')}
                 </div>
               ) : (
                 filtered.map((item) => {
@@ -256,7 +259,9 @@ export function SearchOrCreatePicker({
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {kind !== 'guides' && (
-                          <Badge tone="neutral">Used in {item.usedInCount}</Badge>
+                          <Badge tone="neutral">
+                            {t('usage.badgeShort', { count: item.usedInCount })}
+                          </Badge>
                         )}
                         {isSelected && (
                           <Check className="h-3.5 w-3.5 text-[var(--color-semantic-success)]" />
@@ -275,8 +280,8 @@ export function SearchOrCreatePicker({
                 >
                   <Plus className="h-4 w-4" strokeWidth={2} />
                   <span>
-                    Create new {kind.slice(0, -1)}
-                    {query.trim() ? ` “${query.trim()}”` : ''}
+                    {t('editor.createNewKind', { kind: kind.slice(0, -1) })}
+                    {query.trim() ? ` "${query.trim()}"` : ''}
                   </span>
                 </button>
               )}
@@ -305,10 +310,7 @@ export function SearchOrCreatePicker({
             onCreatedOrUpdated?.();
             notify({
               tone: 'success',
-              title: editingId ? 'Shared item updated' : 'Created & attached',
-              message: editingId
-                ? 'All guides referencing this item now show the updated info.'
-                : 'Saved to /data and attached to this guide.',
+              title: editingId ? t('msg.sharedUpdated') : t('msg.sharedAttached'),
             });
           }}
         />
@@ -342,7 +344,7 @@ function SharedEntityDrawer({
   sources,
   onSaved,
 }: SharedEntityDrawerProps) {
-  const { notify } = useApp();
+  const { notify, t } = useApp();
   const [saving, setSaving] = useState(false);
 
   // Contact form fields
@@ -534,8 +536,8 @@ function SharedEntityDrawer({
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Save failed',
-        message: err instanceof Error ? err.message : 'Check required fields',
+        title: t('msg.saveFailed', { item: kind.slice(0, -1) }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setSaving(false);
@@ -546,19 +548,14 @@ function SharedEntityDrawer({
     <SideDrawer
       open={open}
       onClose={onClose}
-      title={`${editingId ? 'Edit' : 'Create'} ${kind.slice(0, -1)}`}
-      subtitle={
-        editingId
-          ? 'Changes update every guide referencing this shared item.'
-          : 'Saved directly to /data and attached automatically.'
-      }
+      title={`${editingId ? t('actions.edit') : t('actions.create')} ${kind.slice(0, -1)}`}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {possibleDuplicates.length > 0 && (
           <div className="rounded-[12px] border border-[var(--color-semantic-warning)] bg-[var(--color-semantic-warning-soft)] p-3 text-xs text-[var(--color-semantic-warning)]">
             <div className="flex items-center gap-1.5 font-bold">
               <AlertTriangle className="h-4 w-4" />
-              Did you mean one of these existing records?
+              {t('editor.duplicateCheck')}
             </div>
             <ul className="mt-1 list-disc pl-5">
               {possibleDuplicates.slice(0, 3).map((d, i) => (
@@ -572,27 +569,27 @@ function SharedEntityDrawer({
           <>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={LABEL_CLASS}>Type</label>
+                <label className={LABEL_CLASS}>{t('fields.type')}</label>
                 <select
                   value={ctType}
                   onChange={(e) => setCtType(e.target.value as ContactType)}
                   className={INPUT_CLASS}
                 >
-                  {ContactTypeSchema.options.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
+                  {ContactTypeSchema.options.map((ct) => (
+                    <option key={ct} value={ct}>
+                      {ct}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className={LABEL_CLASS}>Agency</label>
+                <label className={LABEL_CLASS}>{t('fields.agency')}</label>
                 <select
                   value={ctAgencyId}
                   onChange={(e) => setCtAgencyId(e.target.value)}
                   className={INPUT_CLASS}
                 >
-                  <option value="">None / General</option>
+                  <option value="">{t('fields.none')}</option>
                   {agencies.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name.en}
@@ -602,7 +599,7 @@ function SharedEntityDrawer({
               </div>
             </div>
             <div>
-              <label className={LABEL_CLASS}>Label (English) *</label>
+              <label className={LABEL_CLASS}>{t('fields.labelEn')} *</label>
               <input
                 required
                 value={ctLabelEn}
@@ -612,7 +609,7 @@ function SharedEntityDrawer({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={LABEL_CLASS}>Label (සිංහල)</label>
+                <label className={LABEL_CLASS}>{t('fields.labelSi')}</label>
                 <input
                   value={ctLabelSi}
                   onChange={(e) => setCtLabelSi(e.target.value)}
@@ -620,7 +617,7 @@ function SharedEntityDrawer({
                 />
               </div>
               <div>
-                <label className={LABEL_CLASS}>Label (தமிழ்)</label>
+                <label className={LABEL_CLASS}>{t('fields.labelTa')}</label>
                 <input
                   value={ctLabelTa}
                   onChange={(e) => setCtLabelTa(e.target.value)}
@@ -629,26 +626,26 @@ function SharedEntityDrawer({
               </div>
             </div>
             <div>
-              <label className={LABEL_CLASS}>Phone / Email / URL *</label>
+              <label className={LABEL_CLASS}>{t('fields.contactValue')} *</label>
               <input
                 required
                 value={ctValue}
                 onChange={(e) => setCtValue(e.target.value)}
-                placeholder="+94 11 000 0101 or email@example.org"
+                placeholder="+94 11 000 0101"
                 className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Office Hours</label>
+              <label className={LABEL_CLASS}>{t('fields.openingHours')}</label>
               <input
                 value={ctHours}
                 onChange={(e) => setCtHours(e.target.value)}
-                placeholder="Mon–Fri 08:30–16:15"
+                placeholder="08:30–16:15"
                 className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Address (English)</label>
+              <label className={LABEL_CLASS}>{t('fields.addressEn')}</label>
               <input
                 value={ctAddrEn}
                 onChange={(e) => setCtAddrEn(e.target.value)}
@@ -661,7 +658,7 @@ function SharedEntityDrawer({
         {kind === 'agencies' && (
           <>
             <div>
-              <label className={LABEL_CLASS}>Agency Name (English) *</label>
+              <label className={LABEL_CLASS}>{t('fields.nameEn')} *</label>
               <input
                 required
                 value={agNameEn}
@@ -670,7 +667,7 @@ function SharedEntityDrawer({
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Name (සිංහල)</label>
+              <label className={LABEL_CLASS}>{t('fields.nameSi')}</label>
               <input
                 value={agNameSi}
                 onChange={(e) => setAgNameSi(e.target.value)}
@@ -678,7 +675,7 @@ function SharedEntityDrawer({
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Name (தமிழ்)</label>
+              <label className={LABEL_CLASS}>{t('fields.nameTa')}</label>
               <input
                 value={agNameTa}
                 onChange={(e) => setAgNameTa(e.target.value)}
@@ -686,18 +683,18 @@ function SharedEntityDrawer({
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Official Website</label>
+              <label className={LABEL_CLASS}>{t('fields.officialLink')}</label>
               <input
                 type="url"
                 value={agWeb}
                 onChange={(e) => setAgWeb(e.target.value)}
-                placeholder="https://example.org"
+                placeholder="https://gov.lk"
                 className={INPUT_CLASS}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={LABEL_CLASS}>Hotline</label>
+                <label className={LABEL_CLASS}>{t('fields.phone')}</label>
                 <input
                   value={agHotline}
                   onChange={(e) => setAgHotline(e.target.value)}
@@ -706,7 +703,7 @@ function SharedEntityDrawer({
                 />
               </div>
               <div>
-                <label className={LABEL_CLASS}>Email</label>
+                <label className={LABEL_CLASS}>{t('fields.email')}</label>
                 <input
                   type="email"
                   value={agEmail}
@@ -721,7 +718,7 @@ function SharedEntityDrawer({
         {kind === 'documents' && (
           <>
             <div>
-              <label className={LABEL_CLASS}>Document Name (English) *</label>
+              <label className={LABEL_CLASS}>{t('fields.nameEn')} *</label>
               <input
                 required
                 value={docNameEn}
@@ -731,7 +728,7 @@ function SharedEntityDrawer({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={LABEL_CLASS}>Name (සිංහල)</label>
+                <label className={LABEL_CLASS}>{t('fields.nameSi')}</label>
                 <input
                   value={docNameSi}
                   onChange={(e) => setDocNameSi(e.target.value)}
@@ -739,7 +736,7 @@ function SharedEntityDrawer({
                 />
               </div>
               <div>
-                <label className={LABEL_CLASS}>Name (தமிழ்)</label>
+                <label className={LABEL_CLASS}>{t('fields.nameTa')}</label>
                 <input
                   value={docNameTa}
                   onChange={(e) => setDocNameTa(e.target.value)}
@@ -748,7 +745,7 @@ function SharedEntityDrawer({
               </div>
             </div>
             <div>
-              <label className={LABEL_CLASS}>Description (English)</label>
+              <label className={LABEL_CLASS}>{t('fields.descEn')}</label>
               <textarea
                 rows={2}
                 value={docDescEn}
@@ -757,11 +754,11 @@ function SharedEntityDrawer({
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Where to obtain (English)</label>
+              <label className={LABEL_CLASS}>{t('fields.whereEn')}</label>
               <input
                 value={docWhereEn}
                 onChange={(e) => setDocWhereEn(e.target.value)}
-                placeholder="e.g. Divisional Secretariat"
+                placeholder="Divisional Secretariat"
                 className={INPUT_CLASS}
               />
             </div>
@@ -771,21 +768,21 @@ function SharedEntityDrawer({
         {kind === 'sources' && (
           <>
             <div>
-              <label className={LABEL_CLASS}>Source Type</label>
+              <label className={LABEL_CLASS}>{t('fields.type')}</label>
               <select
                 value={srcType}
                 onChange={(e) => setSrcType(e.target.value as SourceType)}
                 className={INPUT_CLASS}
               >
-                {SourceTypeSchema.options.map((t) => (
-                  <option key={t} value={t}>
-                    {t.replace('_', ' ')}
+                {SourceTypeSchema.options.map((st) => (
+                  <option key={st} value={st}>
+                    {st.replace('_', ' ')}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className={LABEL_CLASS}>Source Title *</label>
+              <label className={LABEL_CLASS}>{t('fields.title')} *</label>
               <input
                 required
                 value={srcTitle}
@@ -794,7 +791,7 @@ function SharedEntityDrawer({
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Official URL *</label>
+              <label className={LABEL_CLASS}>{t('fields.link')} *</label>
               <input
                 required
                 type="url"
@@ -804,7 +801,7 @@ function SharedEntityDrawer({
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Retrieved Date</label>
+              <label className={LABEL_CLASS}>{t('fields.lastVerified')}</label>
               <input
                 type="date"
                 required
@@ -818,10 +815,14 @@ function SharedEntityDrawer({
 
         <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('actions.cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create & Attach'}
+            {saving
+              ? t('states.saving')
+              : editingId
+                ? t('actions.saveChanges')
+                : t('actions.createAndAttach')}
           </Button>
         </div>
       </form>

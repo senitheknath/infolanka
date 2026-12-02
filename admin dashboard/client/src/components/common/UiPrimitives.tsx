@@ -2,7 +2,8 @@ import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../../contexts/appContextStore';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost' | 'success';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -33,6 +34,8 @@ export function Button({
     ghost:
       'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]',
     danger: 'bg-[var(--color-semantic-danger)] text-white hover:opacity-90',
+    'danger-ghost':
+      'bg-transparent text-[var(--color-semantic-danger)] hover:bg-[var(--color-semantic-danger-soft)]',
     success: 'bg-[var(--color-semantic-success)] text-white hover:opacity-90',
   };
 
@@ -81,17 +84,18 @@ export function Badge({
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, { tone: BadgeTone; label: string }> = {
-    published: { tone: 'success', label: 'Published' },
-    approved: { tone: 'primary', label: 'Approved' },
-    in_review: { tone: 'purple', label: 'In Review' },
-    draft: { tone: 'warning', label: 'Draft' },
-    missing: { tone: 'danger', label: 'Missing' },
-    deprecated: { tone: 'neutral', label: 'Deprecated' },
-    active: { tone: 'success', label: 'Active' },
-    archived: { tone: 'neutral', label: 'Archived' },
+  const { t } = useApp();
+  const labelMap: Record<string, { tone: BadgeTone; label: string }> = {
+    published: { tone: 'success', label: t('status.published') },
+    approved: { tone: 'primary', label: t('status.approved') },
+    in_review: { tone: 'purple', label: t('status.in_review') },
+    draft: { tone: 'warning', label: t('status.draft') },
+    missing: { tone: 'danger', label: t('status.missing') },
+    deprecated: { tone: 'neutral', label: t('status.deprecated') },
+    active: { tone: 'success', label: t('status.active') },
+    archived: { tone: 'neutral', label: t('status.archived') },
   };
-  const cfg = map[status] ?? { tone: 'neutral', label: status };
+  const cfg = labelMap[status] ?? { tone: 'neutral', label: status };
   return <Badge tone={cfg.tone}>{cfg.label}</Badge>;
 }
 
@@ -119,7 +123,7 @@ export function EmptyState({
 }: {
   icon?: React.ReactNode;
   title: string;
-  description: string;
+  description?: string;
   action?: React.ReactNode;
 }) {
   return (
@@ -130,7 +134,9 @@ export function EmptyState({
         </div>
       )}
       <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-[var(--color-text-secondary)]">{description}</p>
+      {description && (
+        <p className="mt-1 max-w-md text-sm text-[var(--color-text-secondary)]">{description}</p>
+      )}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -151,6 +157,7 @@ export function Modal({
   children: React.ReactNode;
   maxWidth?: string;
 }) {
+  const { t } = useApp();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -185,7 +192,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t('actions.close')}
             className="rounded-lg p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer"
           >
             <X className="h-5 w-5" strokeWidth={1.8} />
@@ -194,6 +201,45 @@ export function Modal({
         {children}
       </div>
     </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  body,
+  confirmLabel,
+  cancelLabel,
+  confirmVariant = 'danger',
+  busy = false,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  confirmVariant?: ButtonVariant;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useApp();
+  return (
+    <Modal open={open} onClose={onCancel} title={title} maxWidth="max-w-md">
+      <div className="space-y-5">
+        <p className="text-sm text-[var(--color-text-secondary)]">{body}</p>
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+            {cancelLabel ?? t('actions.cancel')}
+          </Button>
+          <Button variant={confirmVariant} onClick={onConfirm} disabled={busy}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -210,6 +256,7 @@ export function SideDrawer({
   subtitle?: string;
   children: React.ReactNode;
 }) {
+  const { t } = useApp();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -242,7 +289,7 @@ export function SideDrawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close drawer"
+            aria-label={t('actions.close')}
             className="rounded-lg p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
           >
             <X className="h-5 w-5" strokeWidth={1.8} />
@@ -255,7 +302,7 @@ export function SideDrawer({
 }
 
 export function ToastViewport() {
-  const { toasts, dismissToast } = useApp();
+  const { toasts, dismissToast, t } = useApp();
   if (toasts.length === 0) return null;
 
   const toneStyles = {
@@ -297,7 +344,7 @@ export function ToastViewport() {
           <button
             type="button"
             onClick={() => dismissToast(toast.id)}
-            aria-label="Dismiss notification"
+            aria-label={t('actions.dismiss')}
             className="text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" strokeWidth={1.8} />

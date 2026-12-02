@@ -5,6 +5,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { AlertTriangle, Bold, Info, Italic, Link2, List, ListOrdered, Unlink } from 'lucide-react';
 import { isSafeUrl } from '@shared/index';
+import { useApp } from '../../contexts/appContextStore';
 import {
   markdownToEditorHtml,
   tiptapJsonToMarkdown,
@@ -36,10 +37,13 @@ interface RichTextFieldProps {
 export function RichTextField({
   value,
   onChange,
-  placeholder = 'Write clear, step-by-step instructions...',
-  ariaLabel = 'Rich text editor',
+  placeholder,
+  ariaLabel,
   lang,
 }: RichTextFieldProps) {
+  const { t } = useApp();
+  const resolvedPlaceholder = placeholder ?? t('editor.richPlaceholder');
+  const resolvedAriaLabel = ariaLabel ?? t('editor.stepInstructions');
   const [linkPromptOpen, setLinkPromptOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [lastEmitted, setLastEmitted] = useState(value);
@@ -68,8 +72,8 @@ export function RichTextField({
     content: markdownToEditorHtml(value),
     editorProps: {
       attributes: {
-        'aria-label': ariaLabel,
-        'data-placeholder': placeholder,
+        'aria-label': resolvedAriaLabel,
+        'data-placeholder': resolvedPlaceholder,
         ...(lang ? { lang } : {}),
       },
     },
@@ -131,14 +135,13 @@ export function RichTextField({
       <div
         className="flex flex-wrap items-center gap-1 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 py-1.5"
         role="toolbar"
-        aria-label="Formatting options"
+        aria-label={t('editor.formattingToolbar')}
       >
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBold().run()}
           className={btnCls(editor.isActive('bold'))}
-          title="Bold"
-          aria-label="Bold"
+          aria-label={t('editor.bold')}
           aria-pressed={editor.isActive('bold')}
         >
           <Bold className="h-3.5 w-3.5" strokeWidth={2} />
@@ -147,8 +150,7 @@ export function RichTextField({
           type="button"
           onClick={() => editor.chain().focus().toggleItalic().run()}
           className={btnCls(editor.isActive('italic'))}
-          title="Italic"
-          aria-label="Italic"
+          aria-label={t('editor.italic')}
           aria-pressed={editor.isActive('italic')}
         >
           <Italic className="h-3.5 w-3.5" strokeWidth={2} />
@@ -157,8 +159,7 @@ export function RichTextField({
           type="button"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           className={btnCls(editor.isActive('bulletList'))}
-          title="Bullet list"
-          aria-label="Bullet list"
+          aria-label={t('editor.bulletList')}
           aria-pressed={editor.isActive('bulletList')}
         >
           <List className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -167,8 +168,7 @@ export function RichTextField({
           type="button"
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           className={btnCls(editor.isActive('orderedList'))}
-          title="Numbered list"
-          aria-label="Numbered list"
+          aria-label={t('editor.numberedList')}
           aria-pressed={editor.isActive('orderedList')}
         >
           <ListOrdered className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -184,8 +184,7 @@ export function RichTextField({
             setLinkPromptOpen((prev) => !prev);
           }}
           className={btnCls(editor.isActive('link'))}
-          title="Add or edit link"
-          aria-label="Add or edit link"
+          aria-label={t('editor.addLink')}
           aria-pressed={editor.isActive('link')}
         >
           <Link2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -195,8 +194,7 @@ export function RichTextField({
             type="button"
             onClick={() => editor.chain().focus().unsetLink().run()}
             className={btnCls(false)}
-            title="Remove link"
-            aria-label="Remove link"
+            aria-label={t('editor.removeLink')}
           >
             <Unlink className="h-3.5 w-3.5" strokeWidth={1.8} />
           </button>
@@ -208,21 +206,19 @@ export function RichTextField({
           type="button"
           onClick={() => toggleCallout('info')}
           className={btnCls(editor.isActive('blockquote', { callout: 'info' }))}
-          title="Info callout"
-          aria-label="Info callout"
+          aria-label={t('editor.infoCallout')}
         >
           <Info className="h-3.5 w-3.5" strokeWidth={1.8} />
-          <span>Info</span>
+          <span>{t('editor.infoCallout')}</span>
         </button>
         <button
           type="button"
           onClick={() => toggleCallout('warning')}
           className={btnCls(editor.isActive('blockquote', { callout: 'warning' }))}
-          title="Warning callout"
-          aria-label="Warning callout"
+          aria-label={t('editor.warningCallout')}
         >
           <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.8} />
-          <span>Warning</span>
+          <span>{t('editor.warningCallout')}</span>
         </button>
       </div>
 
@@ -232,8 +228,8 @@ export function RichTextField({
             type="url"
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://..."
-            aria-label="Link URL"
+            placeholder="https://gov.lk"
+            aria-label={t('fields.link')}
             className="flex-1 rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-xs"
           />
           <button
@@ -242,14 +238,14 @@ export function RichTextField({
             disabled={Boolean(linkUrl.trim()) && !isSafeUrl(linkUrl.trim())}
             className="rounded-[8px] bg-[var(--color-action-primary)] px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
           >
-            Apply
+            {t('actions.apply')}
           </button>
           <button
             type="button"
             onClick={() => setLinkPromptOpen(false)}
             className="text-xs text-[var(--color-text-secondary)] cursor-pointer"
           >
-            Cancel
+            {t('actions.cancel')}
           </button>
         </div>
       )}

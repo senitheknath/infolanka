@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { ActorIdentity } from '../api/client';
+import type { TranslationKey, UiLang } from '../i18n/translations';
 
-export type ThemeMode = 'light' | 'dark' | 'high-contrast';
+export type ThemeMode = 'light' | 'dark';
 
 export interface ToastItem {
   id: string;
@@ -17,6 +18,10 @@ export interface AppContextValue {
   setActor: (actor: ActorIdentity) => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
+  uiLang: UiLang;
+  setUiLang: (lang: UiLang) => void;
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+  isOnline: boolean;
   toasts: ToastItem[];
   notify: (toast: Omit<ToastItem, 'id'>) => void;
   dismissToast: (id: string) => void;

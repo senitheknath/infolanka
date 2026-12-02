@@ -1,7 +1,9 @@
+import { useApp } from '../../../contexts/appContextStore';
 import { INPUT_CLASS, LABEL_CLASS } from '../../common/UiPrimitives';
 import type { BlockEditorProps } from './BlockSharedTypes';
 
 export function FaqBlock({ refId, guide, locale, onChangeGuide }: BlockEditorProps) {
+  const { t } = useApp();
   const enFaqs = guide.locales['en-LK'].faqs;
   const enIndex = enFaqs.findIndex((f, i) => (f.id || `faq_${i}`) === refId);
   const locFaqs = guide.locales[locale].faqs;
@@ -38,7 +40,7 @@ export function FaqBlock({ refId, guide, locale, onChangeGuide }: BlockEditorPro
     <div className="space-y-3">
       <div>
         <label className={LABEL_CLASS}>
-          Question ({locale})
+          {t('editor.question')} ({locale})
           {locale !== 'en-LK' && enFallback?.q && !current.q && (
             <span className="ml-2 font-normal text-[var(--color-text-muted)]">
               EN: {enFallback.q}
@@ -50,18 +52,18 @@ export function FaqBlock({ refId, guide, locale, onChangeGuide }: BlockEditorPro
           lang={langAttr}
           value={current.q}
           onChange={(e) => updateFaq({ q: e.target.value })}
-          placeholder="e.g. Can someone else submit this on my behalf?"
           className={INPUT_CLASS}
         />
       </div>
       <div>
-        <label className={LABEL_CLASS}>Answer ({locale})</label>
+        <label className={LABEL_CLASS}>
+          {t('editor.answer')} ({locale})
+        </label>
         <textarea
           rows={3}
           lang={langAttr}
           value={current.a}
           onChange={(e) => updateFaq({ a: e.target.value })}
-          placeholder="Clear, verified answer for citizens..."
           className={INPUT_CLASS}
         />
       </div>

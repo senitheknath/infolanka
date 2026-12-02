@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   History,
   Lock,
   Plus,
@@ -65,6 +66,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   INPUT_CLASS,
   LABEL_CLASS,
   Modal,
@@ -80,20 +82,25 @@ import {
   duplicateBlockInGuide,
 } from '../components/editor/blocks/BlockRegistry';
 import { SortableBlockWrapper } from '../components/editor/blocks/SortableBlockWrapper';
+import { formatStandardDateTime, type TranslationKey } from '../i18n/translations';
 
-function formatRelativeSeconds(savedAtMs: number | null, nowMs: number): string {
+function formatRelativeSeconds(
+  savedAtMs: number | null,
+  nowMs: number,
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string,
+): string {
   if (!savedAtMs) return '';
   const diff = Math.max(0, Math.round((nowMs - savedAtMs) / 1000));
-  if (diff < 5) return 'Saved just now';
-  if (diff < 60) return `Saved ${diff}s ago`;
+  if (diff < 5) return t('states.savedJustNow');
+  if (diff < 60) return t('states.savedAgoSec', { count: diff });
   const mins = Math.floor(diff / 60);
-  return `Saved ${mins}m ago`;
+  return t('states.savedAgoMin', { count: mins });
 }
 
 export function GuideEditorPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { actor, notify } = useApp();
+  const { actor, notify, t } = useApp();
 
   const [guide, setGuide] = useState<Guide | null>(null);
   const [revision, setRevision] = useState<string>('');
@@ -108,6 +115,7 @@ export function GuideEditorPage() {
   const [locale, setLocale] = useState<LocaleCode>('en-LK');
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
   const [conflictData, setConflictData] = useState<{
@@ -197,8 +205,8 @@ export function GuideEditorPage() {
         if (!active) return;
         notify({
           tone: 'error',
-          title: 'Failed to load guide',
-          message: err instanceof Error ? err.message : 'Guide not found',
+          title: t('msg.loadFailed', { items: t('citizen.guideLabel').toLowerCase() }),
+          message: err instanceof Error ? err.message : undefined,
         });
         navigate('/guides');
       })
@@ -208,7 +216,7 @@ export function GuideEditorPage() {
     return () => {
       active = false;
     };
-  }, [slug, hydrateFromResponse, loadCollections, navigate, notify]);
+  }, [slug, hydrateFromResponse, loadCollections, navigate, notify, t]);
 
   // Tick relative save timestamp every 5s
   useEffect(() => {
@@ -228,15 +236,8 @@ export function GuideEditorPage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty]);
 
-  // Warn on in-app route navigation with unsaved changes
+  // Block in-app route navigation when dirty (handled by ConfirmDialog)
   const blocker = useBlocker(dirty);
-  useEffect(() => {
-    if (blocker.state === 'blocked') {
-      const ok = window.confirm('You have unsaved changes. Leave without saving?');
-      if (ok) blocker.proceed();
-      else blocker.reset();
-    }
-  }, [blocker]);
 
   const updateGuide = useCallback((updater: (prev: Guide) => Guide) => {
     setGuide((prev) => (prev ? updater(prev) : prev));
@@ -263,8 +264,7 @@ export function GuideEditorPage() {
         if (!options.silent) {
           notify({
             tone: 'success',
-            title: 'Guide saved',
-            message: `${res.guide.slug}.json written to /data/guides`,
+            title: t('msg.guideSaved'),
           });
         }
         return true;
@@ -277,21 +277,21 @@ export function GuideEditorPage() {
               diskRevision: details.disk_revision,
             });
           } else {
-            notify({ tone: 'error', title: 'Edit conflict detected', message: err.message });
+            notify({ tone: 'error', title: t('editor.conflictTitle'), message: err.message });
           }
           return false;
         }
         notify({
           tone: 'error',
-          title: 'Save failed',
-          message: err instanceof Error ? err.message : 'Check validation fields',
+          title: t('msg.saveFailed', { item: t('citizen.guideLabel').toLowerCase() }),
+          message: err instanceof Error ? err.message : undefined,
         });
         return false;
       } finally {
         setSaving(false);
       }
     },
-    [guide, slug, revision, hydrateFromResponse, navigate, notify],
+    [guide, slug, revision, hydrateFromResponse, navigate, notify, t],
   );
 
   // Autosave drafts every 3 seconds when dirty (for non-published guides)
@@ -347,7 +347,7 @@ export function GuideEditorPage() {
   if (loading || !guide) {
     return (
       <div className="p-8 text-center text-sm text-[var(--color-text-muted)]">
-        Loading guide editor...
+        {t('states.loadingGuide')}
       </div>
     );
   }
@@ -392,9 +392,8 @@ export function GuideEditorPage() {
     setDirty(true);
     notify({
       tone: 'info',
-      title: 'Block removed',
-      message: 'Click Undo to restore this block.',
-      actionLabel: 'Undo',
+      title: t('msg.blockRemoved'),
+      actionLabel: t('actions.undo'),
       onAction: () => {
         setGuide(previousSnapshot);
         setDirty(true);
@@ -415,32 +414,31 @@ export function GuideEditorPage() {
           lifecycle: { ...guide.lifecycle, status: 'in_review' },
         };
         await performSave({ overrideGuide: next, silent: true });
-        notify({ tone: 'success', title: 'Submitted for review' });
+        notify({ tone: 'success', title: t('msg.guideSubmitted') });
       } else if (action === 'draft') {
         const next: Guide = {
           ...guide,
           lifecycle: { ...guide.lifecycle, status: 'draft' },
         };
         await performSave({ overrideGuide: next, silent: true });
-        notify({ tone: 'info', title: 'Returned to draft' });
+        notify({ tone: 'info', title: t('msg.guideReturned') });
       } else if (action === 'approve') {
         const res = await api.approveGuide(guide.id);
         hydrateFromResponse(res);
-        notify({ tone: 'success', title: 'Guide approved', message: `Approved by ${actor.name}` });
+        notify({ tone: 'success', title: t('msg.guideApproved') });
       } else if (action === 'publish') {
         const res = await api.publishGuide(guide.id);
         hydrateFromResponse(res);
         notify({
           tone: 'success',
-          title: 'Guide published!',
-          message: `Version v${res.guide.lifecycle.version} saved to /data/_versions`,
+          title: t('msg.guidePublished'),
         });
       }
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Workflow action blocked',
-        message: err instanceof Error ? err.message : 'Check permissions and validation',
+        title: t('msg.workflowBlocked'),
+        message: err instanceof Error ? err.message : undefined,
       });
     }
   };
@@ -455,28 +453,28 @@ export function GuideEditorPage() {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/guides"
-            aria-label="Back to guides"
+            aria-label={t('nav.guides')}
             className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--color-border-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-subtle)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Guides
+            {t('nav.guides')}
           </Link>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate text-sm font-bold text-[var(--color-text-primary)]">
-                {enLoc.title || 'Untitled Guide'}
+                {enLoc.title || t('editor.untitled')}
               </h1>
               <StatusBadge status={guide.lifecycle.status} />
               <Badge tone="neutral">v{guide.lifecycle.version}</Badge>
             </div>
             <div className="text-[11px] text-[var(--color-text-muted)]">
               {saving
-                ? 'Saving...'
+                ? t('states.saving')
                 : dirty
                   ? guide.lifecycle.status === 'published'
-                    ? 'Unsaved edits (click Save to archive new version)'
-                    : 'Unsaved changes (autosaving...)'
-                  : formatRelativeSeconds(lastSavedAt, nowTick) || 'Up to date'}
+                    ? t('states.unsavedPublished')
+                    : t('states.unsavedAuto')
+                  : formatRelativeSeconds(lastSavedAt, nowTick, t) || t('states.upToDate')}
             </div>
           </div>
         </div>
@@ -484,7 +482,7 @@ export function GuideEditorPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => setHistoryOpen(true)}>
             <History className="h-3.5 w-3.5" />
-            History ({versions.length})
+            {t('actions.history', { count: versions.length })}
           </Button>
 
           <Button
@@ -492,10 +490,13 @@ export function GuideEditorPage() {
             variant="secondary"
             onClick={() => void performSave()}
             disabled={saving}
-            title="Save (Ctrl+S)"
           >
             <Save className="h-3.5 w-3.5" />
-            {saving ? 'Saving...' : 'Save'}
+            {saving
+              ? t('states.saving')
+              : guide.lifecycle.status === 'draft'
+                ? t('actions.saveDraft')
+                : t('actions.saveGuide')}
           </Button>
 
           {guide.lifecycle.status === 'draft' && (
@@ -505,7 +506,7 @@ export function GuideEditorPage() {
               onClick={() => void handleWorkflowTransition('submit')}
             >
               <Send className="h-3.5 w-3.5" />
-              Submit for Review
+              {t('actions.sendForReview')}
             </Button>
           )}
 
@@ -516,23 +517,16 @@ export function GuideEditorPage() {
                 variant="secondary"
                 onClick={() => void handleWorkflowTransition('draft')}
               >
-                Request Changes
+                {t('actions.requestChanges')}
               </Button>
               <Button
                 size="sm"
                 variant="primary"
                 disabled={actor.role === 'author' || isAuthorSelf}
-                title={
-                  actor.role === 'author'
-                    ? 'Switch role in Settings to approve'
-                    : isAuthorSelf
-                      ? `Author (${guide.lifecycle.created_by}) cannot approve their own guide`
-                      : 'Approve guide'
-                }
                 onClick={() => void handleWorkflowTransition('approve')}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Approve
+                {t('actions.approveGuide')}
               </Button>
             </>
           )}
@@ -544,17 +538,12 @@ export function GuideEditorPage() {
               disabled={
                 !validation.readyToPublish || (actor.role !== 'publisher' && actor.role !== 'admin')
               }
-              title={
-                !validation.readyToPublish
-                  ? 'Fix required validation errors first'
-                  : actor.role !== 'publisher' && actor.role !== 'admin'
-                    ? 'Switch to Publisher or Admin in Settings'
-                    : 'Publish guide'
-              }
               onClick={() => void handleWorkflowTransition('publish')}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {guide.lifecycle.status === 'published' ? 'Republish' : 'Publish'}
+              {guide.lifecycle.status === 'published'
+                ? t('actions.republish')
+                : t('actions.publishGuide')}
             </Button>
           )}
         </div>
@@ -574,27 +563,23 @@ export function GuideEditorPage() {
           {guide.lifecycle.status === 'in_review' && (actor.role === 'author' || isAuthorSelf) && (
             <div className="flex items-start gap-2 rounded-[12px] border border-[var(--color-semantic-info-purple)]/40 bg-[var(--color-semantic-info-purple-soft)] p-3 text-xs text-[var(--color-semantic-info-purple)]">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                <strong>Separation of duties:</strong> This guide was authored by{' '}
-                <strong>{guide.lifecycle.created_by}</strong>. Switch to a different Reviewer /
-                Publisher in{' '}
-                <Link to="/settings" className="underline font-semibold">
-                  Settings
-                </Link>{' '}
-                to approve it.
-              </span>
+              <span>{t('editor.selfApprovalBanner')}</span>
             </div>
           )}
 
           {/* Language Tabs */}
           <Card className="p-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Guide languages">
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="tablist"
+                aria-label={t('fields.language')}
+              >
                 {(
                   [
-                    { id: 'en-LK', label: 'English (EN)' },
-                    { id: 'si-LK', label: 'සිංහල (SI)' },
-                    { id: 'ta-LK', label: 'தமிழ் (TA)' },
+                    { id: 'en-LK', label: 'EN' },
+                    { id: 'si-LK', label: 'සිංහල' },
+                    { id: 'ta-LK', label: 'தமிழ்' },
                   ] as const
                 ).map((tab) => {
                   const st = guide.locales[tab.id].status;
@@ -624,7 +609,7 @@ export function GuideEditorPage() {
                   htmlFor="locale-status-select"
                   className="font-semibold text-[var(--color-text-secondary)]"
                 >
-                  Locale status:
+                  {t('editor.languageStatus')}
                 </label>
                 <select
                   id="locale-status-select"
@@ -643,7 +628,7 @@ export function GuideEditorPage() {
                 >
                   {LocaleStatusSchema.options.map((s) => (
                     <option key={s} value={s}>
-                      {s.replace('_', ' ')}
+                      {t(`status.${s}` as const)}
                     </option>
                   ))}
                 </select>
@@ -654,15 +639,15 @@ export function GuideEditorPage() {
           {/* Basics & Metadata */}
           <Card className="p-4 space-y-4">
             <h2 className="text-sm font-bold text-[var(--color-text-primary)]">
-              Guide Basics ({locale})
+              {t('editor.basicsTitle')}
             </h2>
 
             <div>
               <label htmlFor="guide-title" className={LABEL_CLASS}>
-                Title ({locale}) *
+                {t('fields.title')} *
                 {locale !== 'en-LK' && enLoc.title && !curLoc.title && (
                   <span className="ml-2 font-normal text-[var(--color-text-muted)]">
-                    EN fallback: {enLoc.title}
+                    {t('editor.enFallbackLabel')}: {enLoc.title}
                   </span>
                 )}
               </label>
@@ -695,7 +680,6 @@ export function GuideEditorPage() {
                     };
                   });
                 }}
-                placeholder="e.g. How to replace a lost National Identity Card"
                 className={`${INPUT_CLASS} ${
                   locale === 'si-LK' ? 'lang-si' : locale === 'ta-LK' ? 'lang-ta' : ''
                 }`}
@@ -704,7 +688,7 @@ export function GuideEditorPage() {
 
             <div>
               <label htmlFor="guide-summary" className={LABEL_CLASS}>
-                Summary ({locale}) *
+                {t('fields.summary')} *
               </label>
               <textarea
                 id="guide-summary"
@@ -728,17 +712,16 @@ export function GuideEditorPage() {
                     },
                   }));
                 }}
-                placeholder="Short overview shown at the top of the guide and in search results..."
                 className={`${INPUT_CLASS} ${
                   locale === 'si-LK' ? 'lang-si' : locale === 'ta-LK' ? 'lang-ta' : ''
                 }`}
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="guide-category" className={LABEL_CLASS}>
-                  Category
+                  {t('fields.category')}
                 </label>
                 <select
                   id="guide-category"
@@ -761,7 +744,7 @@ export function GuideEditorPage() {
 
               <div>
                 <label htmlFor="guide-type" className={LABEL_CLASS}>
-                  Guide Type
+                  {t('fields.type')}
                 </label>
                 <select
                   id="guide-type"
@@ -771,9 +754,9 @@ export function GuideEditorPage() {
                   }
                   className={INPUT_CLASS}
                 >
-                  {GuideTypeSchema.options.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
+                  {GuideTypeSchema.options.map((tp) => (
+                    <option key={tp} value={tp}>
+                      {tp}
                     </option>
                   ))}
                 </select>
@@ -781,7 +764,7 @@ export function GuideEditorPage() {
 
               <div>
                 <label htmlFor="guide-service" className={LABEL_CLASS}>
-                  Service Name *
+                  {t('fields.serviceName')} *
                 </label>
                 <input
                   id="guide-service"
@@ -790,116 +773,6 @@ export function GuideEditorPage() {
                   onChange={(e) =>
                     updateGuide((prev) => ({ ...prev, service_name: e.target.value }))
                   }
-                  placeholder="e.g. National Identity Card"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="guide-variant" className={LABEL_CLASS}>
-                  Variant
-                </label>
-                <select
-                  id="guide-variant"
-                  value={guide.variant ?? ''}
-                  onChange={(e) =>
-                    updateGuide((prev) => ({
-                      ...prev,
-                      variant: (e.target.value || null) as GuideVariant,
-                    }))
-                  }
-                  className={INPUT_CLASS}
-                >
-                  <option value="">None</option>
-                  <option value="first-time">first-time</option>
-                  <option value="lost">lost</option>
-                  <option value="damaged">damaged</option>
-                  <option value="correction">correction</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="guide-slug" className={LABEL_CLASS}>
-                  URL Slug {hasPublished && <Lock className="inline h-3 w-3 ml-1" />}
-                </label>
-                <input
-                  id="guide-slug"
-                  type="text"
-                  disabled={hasPublished}
-                  value={guide.slug}
-                  onChange={(e) => {
-                    setSlugTouched(true);
-                    updateGuide((prev) => ({ ...prev, slug: slugify(e.target.value) }));
-                  }}
-                  className={`${INPUT_CLASS} font-mono text-xs disabled:opacity-60`}
-                />
-                <p className="mt-0.5 text-[10px] text-[var(--color-text-muted)]">
-                  {hasPublished
-                    ? 'Locked after first publish to protect citizen bookmarks.'
-                    : 'Auto-generated from English title until first publish.'}
-                </p>
-              </div>
-
-              <div>
-                <label htmlFor="guide-proc-time" className={LABEL_CLASS}>
-                  Processing Time (friendly)
-                </label>
-                <input
-                  id="guide-proc-time"
-                  type="text"
-                  value={procTimeDraft}
-                  onChange={(e) => setProcTimeDraft(e.target.value)}
-                  onBlur={() => {
-                    if (!procTimeDraft.trim()) {
-                      updateGuide((prev) => ({ ...prev, processing_time: null }));
-                      return;
-                    }
-                    const parsed = parseDurationRange(procTimeDraft);
-                    if (!parsed) {
-                      notify({
-                        tone: 'warning',
-                        title: 'Unrecognized processing time',
-                        message: 'Try e.g. "3 to 14 days" or "2 weeks".',
-                      });
-                      return;
-                    }
-                    setProcTimeDraft(formatDurationRange(parsed, 'en-LK'));
-                    updateGuide((prev) => ({ ...prev, processing_time: parsed }));
-                  }}
-                  placeholder='e.g. "3 to 14 days"'
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="guide-validity" className={LABEL_CLASS}>
-                  Validity Period (friendly)
-                </label>
-                <input
-                  id="guide-validity"
-                  type="text"
-                  value={validityDraft}
-                  onChange={(e) => setValidityDraft(e.target.value)}
-                  onBlur={() => {
-                    if (!validityDraft.trim()) {
-                      updateGuide((prev) => ({ ...prev, validity: null }));
-                      return;
-                    }
-                    const parsed = parseDurationSingle(validityDraft);
-                    if (!parsed) {
-                      notify({
-                        tone: 'warning',
-                        title: 'Unrecognized validity',
-                        message: 'Try e.g. "10 years" or "6 months".',
-                      });
-                      return;
-                    }
-                    setValidityDraft(formatIsoDuration(parsed, 'en-LK'));
-                    updateGuide((prev) => ({ ...prev, validity: { duration: parsed } }));
-                  }}
-                  placeholder='e.g. "10 years"'
                   className={INPUT_CLASS}
                 />
               </div>
@@ -909,7 +782,7 @@ export function GuideEditorPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SearchOrCreatePicker
                 kind="agencies"
-                label="Responsible Agencies *"
+                label={`${t('fields.agencies')} *`}
                 selectedIds={guide.agency_ids}
                 onAdd={(id) =>
                   updateGuide((prev) => ({
@@ -935,7 +808,7 @@ export function GuideEditorPage() {
 
               <SearchOrCreatePicker
                 kind="sources"
-                label="Official Sources (1+ required to publish)"
+                label={t('fields.officialSources')}
                 selectedIds={guide.sources}
                 onAdd={(id) =>
                   updateGuide((prev) => ({
@@ -958,277 +831,395 @@ export function GuideEditorPage() {
               />
             </div>
 
-            {/* Eligibility, Outcome, Search terms */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="guide-eligibility" className={LABEL_CLASS}>
-                  Who can apply ({locale}, one per line)
-                </label>
-                <textarea
-                  id="guide-eligibility"
-                  rows={3}
-                  lang={langAttr}
-                  value={eligibilityDraft}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setEligibilityDraft(val);
-                    const lines = val
-                      .split('\n')
-                      .map((l) => l.trim())
-                      .filter(Boolean);
-                    updateGuide((prev) => ({
-                      ...prev,
-                      locales: {
-                        ...prev.locales,
-                        [locale]: { ...prev.locales[locale], eligibility: lines },
-                      },
-                    }));
-                  }}
-                  placeholder="Sri Lankan citizens aged 15 and above..."
-                  className={INPUT_CLASS}
+            <div className="border-t border-[var(--color-border-subtle)] pt-3">
+              <button
+                type="button"
+                onClick={() => setMoreOpen((prev) => !prev)}
+                aria-expanded={moreOpen}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-action-primary)] hover:underline cursor-pointer"
+              >
+                <span>{t('editor.moreOptions')}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
                 />
-              </div>
-
-              <div className="space-y-3">
-                <div>
-                  <label htmlFor="guide-outcome" className={LABEL_CLASS}>
-                    Expected Outcome ({locale})
-                  </label>
-                  <input
-                    id="guide-outcome"
-                    type="text"
-                    lang={langAttr}
-                    value={curLoc.outcome}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      updateGuide((prev) => ({
-                        ...prev,
-                        locales: {
-                          ...prev.locales,
-                          [locale]: { ...prev.locales[locale], outcome: val },
-                        },
-                      }));
-                    }}
-                    placeholder="e.g. Duplicate NIC card with original number"
-                    className={INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="guide-search-terms" className={LABEL_CLASS}>
-                    Search Keywords ({locale}, comma separated)
-                  </label>
-                  <input
-                    id="guide-search-terms"
-                    type="text"
-                    lang={langAttr}
-                    value={searchTermsDraft}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setSearchTermsDraft(val);
-                      const terms = val
-                        .split(',')
-                        .map((t) => t.trim())
-                        .filter(Boolean);
-                      updateGuide((prev) => ({
-                        ...prev,
-                        locales: {
-                          ...prev.locales,
-                          [locale]: { ...prev.locales[locale], search_terms: terms },
-                        },
-                      }));
-                    }}
-                    placeholder="nic, identity card, lost id"
-                    className={INPUT_CLASS}
-                  />
-                </div>
-              </div>
+              </button>
             </div>
 
-            {/* Common mistakes & verification */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="guide-mistakes" className={LABEL_CLASS}>
-                  Common Mistakes ({locale}, one per line)
-                </label>
-                <textarea
-                  id="guide-mistakes"
-                  rows={4}
-                  lang={langAttr}
-                  value={mistakesDraft}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setMistakesDraft(val);
-                    const list = val
-                      .split('\n')
-                      .map((l) => l.trim())
-                      .filter(Boolean);
-                    updateGuide((prev) => ({
-                      ...prev,
-                      locales: {
-                        ...prev.locales,
-                        [locale]: { ...prev.locales[locale], common_mistakes: list },
-                      },
-                    }));
-                  }}
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div>
-                  <label htmlFor="guide-confidence" className={LABEL_CLASS}>
-                    Confidence Level
-                  </label>
-                  <select
-                    id="guide-confidence"
-                    value={guide.lifecycle.confidence}
-                    onChange={(e) =>
-                      updateGuide((prev) => ({
-                        ...prev,
-                        lifecycle: {
-                          ...prev.lifecycle,
-                          confidence: e.target.value as ConfidenceLevel,
-                        },
-                      }))
-                    }
-                    className={INPUT_CLASS}
-                  >
-                    {ConfidenceSchema.options.map((c) => (
-                      <option key={c} value={c}>
-                        {c.replace('_', ' ')}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
+            {moreOpen && (
+              <div className="space-y-4 border-t border-[var(--color-border-subtle)] pt-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                   <div>
-                    <label htmlFor="guide-last-verified" className={LABEL_CLASS}>
-                      Last Verified
+                    <label htmlFor="guide-variant" className={LABEL_CLASS}>
+                      {t('fields.variant')}
                     </label>
-                    <input
-                      id="guide-last-verified"
-                      type="date"
-                      value={guide.lifecycle.last_verified}
+                    <select
+                      id="guide-variant"
+                      value={guide.variant ?? ''}
                       onChange={(e) =>
                         updateGuide((prev) => ({
                           ...prev,
-                          lifecycle: { ...prev.lifecycle, last_verified: e.target.value },
+                          variant: (e.target.value || null) as GuideVariant,
                         }))
                       }
                       className={INPUT_CLASS}
-                    />
+                    >
+                      <option value="">{t('fields.none')}</option>
+                      <option value="first-time">first-time</option>
+                      <option value="lost">lost</option>
+                      <option value="damaged">damaged</option>
+                      <option value="correction">correction</option>
+                    </select>
                   </div>
+
                   <div>
-                    <label htmlFor="guide-next-review" className={LABEL_CLASS}>
-                      Next Review Due
+                    <label htmlFor="guide-slug" className={LABEL_CLASS}>
+                      {t('fields.slug')} {hasPublished && <Lock className="inline h-3 w-3 ml-1" />}
                     </label>
                     <input
-                      id="guide-next-review"
-                      type="date"
-                      value={guide.lifecycle.next_review_due}
-                      onChange={(e) =>
-                        updateGuide((prev) => ({
-                          ...prev,
-                          lifecycle: { ...prev.lifecycle, next_review_due: e.target.value },
-                        }))
-                      }
+                      id="guide-slug"
+                      type="text"
+                      disabled={hasPublished}
+                      value={guide.slug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        updateGuide((prev) => ({ ...prev, slug: slugify(e.target.value) }));
+                      }}
+                      className={`${INPUT_CLASS} font-mono text-xs disabled:opacity-60`}
+                    />
+                    <p className="mt-0.5 text-[10px] text-[var(--color-text-muted)]">
+                      {hasPublished ? t('editor.slugLockedHint') : t('editor.slugAutoHint')}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="guide-proc-time" className={LABEL_CLASS}>
+                      {t('citizen.estTime')}
+                    </label>
+                    <input
+                      id="guide-proc-time"
+                      type="text"
+                      value={procTimeDraft}
+                      onChange={(e) => setProcTimeDraft(e.target.value)}
+                      onBlur={() => {
+                        if (!procTimeDraft.trim()) {
+                          updateGuide((prev) => ({ ...prev, processing_time: null }));
+                          return;
+                        }
+                        const parsed = parseDurationRange(procTimeDraft);
+                        if (!parsed) {
+                          notify({
+                            tone: 'warning',
+                            title: t('msg.invalidDuration'),
+                          });
+                          return;
+                        }
+                        setProcTimeDraft(formatDurationRange(parsed, 'en-LK'));
+                        updateGuide((prev) => ({ ...prev, processing_time: parsed }));
+                      }}
+                      placeholder="3–14 days"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="guide-validity" className={LABEL_CLASS}>
+                      {t('citizen.validity')}
+                    </label>
+                    <input
+                      id="guide-validity"
+                      type="text"
+                      value={validityDraft}
+                      onChange={(e) => setValidityDraft(e.target.value)}
+                      onBlur={() => {
+                        if (!validityDraft.trim()) {
+                          updateGuide((prev) => ({ ...prev, validity: null }));
+                          return;
+                        }
+                        const parsed = parseDurationSingle(validityDraft);
+                        if (!parsed) {
+                          notify({
+                            tone: 'warning',
+                            title: t('msg.invalidDuration'),
+                          });
+                          return;
+                        }
+                        setValidityDraft(formatIsoDuration(parsed, 'en-LK'));
+                        updateGuide((prev) => ({ ...prev, validity: { duration: parsed } }));
+                      }}
+                      placeholder="10 years"
                       className={INPUT_CLASS}
                     />
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Related guides */}
-            <div className="space-y-2 border-t border-[var(--color-border-subtle)] pt-3">
-              <SearchOrCreatePicker
-                kind="guides"
-                label="Related Guides"
-                selectedIds={guide.related.map((r) => r.guide_id)}
-                onAdd={(relId) => {
-                  if (relId === guide.id) return;
-                  updateGuide((prev) => ({
-                    ...prev,
-                    related: prev.related.some((r) => r.guide_id === relId)
-                      ? prev.related
-                      : [...prev.related, { guide_id: relId, relation: 'see_also' }],
-                  }));
-                }}
-                onRemove={(relId) =>
-                  updateGuide((prev) => ({
-                    ...prev,
-                    related: prev.related.filter((r) => r.guide_id !== relId),
-                  }))
-                }
-                contacts={contacts}
-                agencies={agencies}
-                documents={documents}
-                sources={sources}
-                guides={allGuides.filter((g) => g.id !== guide.id)}
-              />
-              {guide.related.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {guide.related.map((rel) => {
-                    const matched = allGuides.find((g) => g.id === rel.guide_id);
-                    return (
-                      <div
-                        key={rel.guide_id}
-                        className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 py-1 text-xs"
+                {/* Eligibility, Outcome, Search terms */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="guide-eligibility" className={LABEL_CLASS}>
+                      {t('fields.eligibility')}
+                    </label>
+                    <textarea
+                      id="guide-eligibility"
+                      rows={3}
+                      lang={langAttr}
+                      value={eligibilityDraft}
+                      placeholder={t('editor.perLineHint')}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEligibilityDraft(val);
+                        const lines = val
+                          .split('\n')
+                          .map((l) => l.trim())
+                          .filter(Boolean);
+                        updateGuide((prev) => ({
+                          ...prev,
+                          locales: {
+                            ...prev.locales,
+                            [locale]: { ...prev.locales[locale], eligibility: lines },
+                          },
+                        }));
+                      }}
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label htmlFor="guide-outcome" className={LABEL_CLASS}>
+                        {t('fields.outcome')}
+                      </label>
+                      <input
+                        id="guide-outcome"
+                        type="text"
+                        lang={langAttr}
+                        value={curLoc.outcome}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateGuide((prev) => ({
+                            ...prev,
+                            locales: {
+                              ...prev.locales,
+                              [locale]: { ...prev.locales[locale], outcome: val },
+                            },
+                          }));
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="guide-search-terms" className={LABEL_CLASS}>
+                        {t('fields.searchTerms')}
+                      </label>
+                      <input
+                        id="guide-search-terms"
+                        type="text"
+                        lang={langAttr}
+                        value={searchTermsDraft}
+                        placeholder={t('editor.commaHint')}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSearchTermsDraft(val);
+                          const terms = val
+                            .split(',')
+                            .map((term) => term.trim())
+                            .filter(Boolean);
+                          updateGuide((prev) => ({
+                            ...prev,
+                            locales: {
+                              ...prev.locales,
+                              [locale]: { ...prev.locales[locale], search_terms: terms },
+                            },
+                          }));
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Common mistakes & verification */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="guide-mistakes" className={LABEL_CLASS}>
+                      {t('fields.commonMistakes')}
+                    </label>
+                    <textarea
+                      id="guide-mistakes"
+                      rows={4}
+                      lang={langAttr}
+                      value={mistakesDraft}
+                      placeholder={t('editor.perLineHint')}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMistakesDraft(val);
+                        const list = val
+                          .split('\n')
+                          .map((l) => l.trim())
+                          .filter(Boolean);
+                        updateGuide((prev) => ({
+                          ...prev,
+                          locales: {
+                            ...prev.locales,
+                            [locale]: { ...prev.locales[locale], common_mistakes: list },
+                          },
+                        }));
+                      }}
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div>
+                      <label htmlFor="guide-confidence" className={LABEL_CLASS}>
+                        {t('fields.confidence')}
+                      </label>
+                      <select
+                        id="guide-confidence"
+                        value={guide.lifecycle.confidence}
+                        onChange={(e) =>
+                          updateGuide((prev) => ({
+                            ...prev,
+                            lifecycle: {
+                              ...prev.lifecycle,
+                              confidence: e.target.value as ConfidenceLevel,
+                            },
+                          }))
+                        }
+                        className={INPUT_CLASS}
                       >
-                        <span className="font-medium">{matched?.title || rel.guide_id}</span>
-                        <select
-                          aria-label={`Relation for ${matched?.title || rel.guide_id}`}
-                          value={rel.relation}
-                          onChange={(e) => {
-                            const nextRel = e.target.value as RelatedRelation;
+                        {ConfidenceSchema.options.map((c) => (
+                          <option key={c} value={c}>
+                            {c.replace('_', ' ')}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="guide-last-verified" className={LABEL_CLASS}>
+                          {t('fields.lastVerified')}
+                        </label>
+                        <input
+                          id="guide-last-verified"
+                          type="date"
+                          value={guide.lifecycle.last_verified}
+                          onChange={(e) =>
                             updateGuide((prev) => ({
                               ...prev,
-                              related: prev.related.map((r) =>
-                                r.guide_id === rel.guide_id ? { ...r, relation: nextRel } : r,
-                              ),
-                            }));
-                          }}
-                          className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1.5 py-0.5 text-[11px]"
-                        >
-                          {RelatedRelationSchema.options.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateGuide((prev) => ({
-                              ...prev,
-                              related: prev.related.filter((r) => r.guide_id !== rel.guide_id),
+                              lifecycle: { ...prev.lifecycle, last_verified: e.target.value },
                             }))
                           }
-                          aria-label="Remove related guide"
-                          className="text-[var(--color-text-muted)] hover:text-[var(--color-semantic-danger)] cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                          className={INPUT_CLASS}
+                        />
                       </div>
-                    );
-                  })}
+                      <div>
+                        <label htmlFor="guide-next-review" className={LABEL_CLASS}>
+                          {t('fields.nextReview')}
+                        </label>
+                        <input
+                          id="guide-next-review"
+                          type="date"
+                          value={guide.lifecycle.next_review_due}
+                          onChange={(e) =>
+                            updateGuide((prev) => ({
+                              ...prev,
+                              lifecycle: { ...prev.lifecycle, next_review_due: e.target.value },
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              )}
-            </div>
+
+                {/* Related guides */}
+                <div className="space-y-2 border-t border-[var(--color-border-subtle)] pt-3">
+                  <SearchOrCreatePicker
+                    kind="guides"
+                    label={t('citizen.relatedTitle')}
+                    selectedIds={guide.related.map((r) => r.guide_id)}
+                    onAdd={(relId) => {
+                      if (relId === guide.id) return;
+                      updateGuide((prev) => ({
+                        ...prev,
+                        related: prev.related.some((r) => r.guide_id === relId)
+                          ? prev.related
+                          : [...prev.related, { guide_id: relId, relation: 'see_also' }],
+                      }));
+                    }}
+                    onRemove={(relId) =>
+                      updateGuide((prev) => ({
+                        ...prev,
+                        related: prev.related.filter((r) => r.guide_id !== relId),
+                      }))
+                    }
+                    contacts={contacts}
+                    agencies={agencies}
+                    documents={documents}
+                    sources={sources}
+                    guides={allGuides.filter((g) => g.id !== guide.id)}
+                  />
+                  {guide.related.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {guide.related.map((rel) => {
+                        const matched = allGuides.find((g) => g.id === rel.guide_id);
+                        return (
+                          <div
+                            key={rel.guide_id}
+                            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 py-1 text-xs"
+                          >
+                            <span className="font-medium">{matched?.title || rel.guide_id}</span>
+                            <select
+                              aria-label={t('fields.type')}
+                              value={rel.relation}
+                              onChange={(e) => {
+                                const nextRel = e.target.value as RelatedRelation;
+                                updateGuide((prev) => ({
+                                  ...prev,
+                                  related: prev.related.map((r) =>
+                                    r.guide_id === rel.guide_id ? { ...r, relation: nextRel } : r,
+                                  ),
+                                }));
+                              }}
+                              className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1.5 py-0.5 text-[11px]"
+                            >
+                              {RelatedRelationSchema.options.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateGuide((prev) => ({
+                                  ...prev,
+                                  related: prev.related.filter((r) => r.guide_id !== rel.guide_id),
+                                }))
+                              }
+                              aria-label={t('actions.remove')}
+                              className="text-[var(--color-text-muted)] hover:text-[var(--color-semantic-danger)] cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </Card>
 
           {/* Block-Based Drag & Drop Editor */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-[var(--color-text-primary)]">
-                  Content Blocks ({blockOrder.length})
-                </h2>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  Drag handles to reorder. Step numbers update automatically while IDs stay stable.
-                </p>
-              </div>
+              <h2 className="text-sm font-bold text-[var(--color-text-primary)]">
+                {t('editor.contentBlocks', { count: blockOrder.length })}
+              </h2>
 
               <div className="relative">
                 <Button
@@ -1238,29 +1229,24 @@ export function GuideEditorPage() {
                   aria-expanded={addMenuOpen}
                 >
                   <Plus className="h-4 w-4" strokeWidth={2} />
-                  Add block
+                  {t('actions.addBlock')}
                 </Button>
 
                 {addMenuOpen && (
-                  <div className="absolute right-0 z-30 mt-1.5 w-72 rounded-[14px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-1.5 shadow-xl">
+                  <div className="absolute right-0 z-30 mt-1.5 w-56 rounded-[14px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-1.5 shadow-xl">
                     {BLOCK_TYPES.map((bt) => (
                       <button
                         key={bt.kind}
                         type="button"
                         onClick={() => handleAddBlock(bt.kind)}
-                        className="flex w-full items-start gap-2.5 rounded-[10px] px-3 py-2 text-left hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
+                        className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
                       >
-                        <Badge tone="primary" className="mt-0.5 shrink-0">
+                        <Badge tone="primary" className="shrink-0">
                           {bt.badge}
                         </Badge>
-                        <div>
-                          <div className="text-xs font-bold text-[var(--color-text-primary)]">
-                            {bt.label}
-                          </div>
-                          <div className="text-[11px] text-[var(--color-text-secondary)]">
-                            {bt.description}
-                          </div>
-                        </div>
+                        <span className="text-xs font-bold text-[var(--color-text-primary)]">
+                          {t(`block.${bt.kind}` as const)}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -1364,17 +1350,16 @@ export function GuideEditorPage() {
       <Modal
         open={Boolean(conflictData)}
         onClose={() => setConflictData(null)}
-        title="Edit Conflict Detected"
-        subtitle="The file on disk was modified since you opened it."
+        title={t('editor.conflictTitle')}
       >
         <div className="space-y-4">
           <div className="flex items-start gap-2.5 rounded-[12px] bg-[var(--color-semantic-warning-soft)] p-3 text-xs text-[var(--color-semantic-warning)]">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              Another officer or process saved{' '}
-              <strong>{conflictData?.diskGuide.lifecycle.updated_at}</strong> (version v
-              {conflictData?.diskGuide.lifecycle.version}). Choose whether to reload the disk copy
-              or overwrite it with your current edits.
+              {t('editor.conflictBody', {
+                version: conflictData?.diskGuide.lifecycle.version ?? 1,
+                time: formatStandardDateTime(conflictData?.diskGuide.lifecycle.updated_at ?? ''),
+              })}
             </div>
           </div>
 
@@ -1387,13 +1372,13 @@ export function GuideEditorPage() {
                 setRevision(conflictData.diskRevision);
                 setDirty(false);
                 setConflictData(null);
-                notify({ tone: 'info', title: 'Reloaded latest copy from disk' });
+                notify({ tone: 'info', title: t('msg.reloadedDisk') });
               }}
             >
-              Reload Disk Version
+              {t('actions.reloadDisk')}
             </Button>
             <Button variant="danger" onClick={() => void performSave({ force: true })}>
-              Overwrite Disk With My Changes
+              {t('actions.overwriteDisk')}
             </Button>
           </div>
         </div>
@@ -1405,6 +1390,17 @@ export function GuideEditorPage() {
         guide={guide}
         versions={versions}
         onRestored={hydrateFromResponse}
+      />
+
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        title={t('confirm.leaveTitle')}
+        body={t('confirm.leaveBody')}
+        confirmLabel={t('actions.leave')}
+        cancelLabel={t('actions.stay')}
+        confirmVariant="danger"
+        onConfirm={() => blocker.proceed?.()}
+        onCancel={() => blocker.reset?.()}
       />
     </div>
   );

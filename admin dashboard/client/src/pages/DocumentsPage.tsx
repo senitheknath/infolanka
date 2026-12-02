@@ -11,6 +11,7 @@ import { useApp } from '../contexts/appContextStore';
 import {
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -26,6 +27,8 @@ export function DocumentsPage() {
   const [query, setQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<WithUsage<RequiredDocument> | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<WithUsage<RequiredDocument> | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [nameEn, setNameEn] = useState('');
   const [nameSi, setNameSi] = useState('');
   const [nameTa, setNameTa] = useState('');
@@ -35,7 +38,7 @@ export function DocumentsPage() {
   const [whereTa, setWhereTa] = useState('');
   const [getItGuideId, setGetItGuideId] = useState('');
   const [saving, setSaving] = useState(false);
-  const { notify } = useApp();
+  const { notify, t } = useApp();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -46,13 +49,13 @@ export function DocumentsPage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Failed to load documents',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.loadFailed', { items: t('nav.documents').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     load();
@@ -102,14 +105,14 @@ export function DocumentsPage() {
       };
       if (editing) await api.updateDocument(editing.id, payload);
       else await api.createDocument(payload);
-      notify({ tone: 'success', title: editing ? 'Document updated' : 'Document created' });
+      notify({ tone: 'success', title: t('msg.documentSaved') });
       setDrawerOpen(false);
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Save failed',
-        message: err instanceof Error ? err.message : 'Check fields',
+        title: t('msg.saveFailed', { item: t('citizen.requiredDocs').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setSaving(false);
@@ -117,26 +120,35 @@ export function DocumentsPage() {
   };
 
   const toggleArchive = async (d: WithUsage<RequiredDocument>) => {
+    const nextArchived = d.status !== 'archived';
     await api.updateDocument(d.id, {
       ...d,
-      status: d.status === 'archived' ? 'active' : 'archived',
+      status: nextArchived ? 'archived' : 'active',
+    });
+    notify({
+      tone: 'success',
+      title: nextArchived ? t('msg.documentArchived') : t('msg.documentRestored'),
     });
     load();
   };
 
-  const handleDelete = async (d: WithUsage<RequiredDocument>) => {
-    if (d.used_in_count > 0) {
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await api.deleteDocument(pendingDelete.id, true);
+      notify({ tone: 'success', title: t('msg.documentDeleted') });
+      setPendingDelete(null);
+      load();
+    } catch (err) {
       notify({
-        tone: 'warning',
-        title: 'Cannot delete document in use',
-        message: `Used in ${d.used_in_count} guide(s). Archive instead.`,
+        tone: 'error',
+        title: t('msg.deleteFailed', { item: pendingDelete.name.en }),
+        message: err instanceof Error ? err.message : undefined,
       });
-      return;
+    } finally {
+      setDeleting(false);
     }
-    if (!window.confirm(`Move "${d.name.en}" to _trash?`)) return;
-    await api.deleteDocument(d.id);
-    notify({ tone: 'success', title: 'Document moved to _trash' });
-    load();
   };
 
   const filtered = useMemo(() => {
@@ -156,15 +168,10 @@ export function DocumentsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Required Documents</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            Reusable supporting documents (Birth Certificate, GS letter, Police extract, etc.).
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold">{t('nav.documents')}</h1>
         <Button variant="primary" onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          New Document
+          {t('actions.addDocument')}
         </Button>
       </div>
 
@@ -175,23 +182,31 @@ export function DocumentsPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search documents in English, Sinhala, or Tamil..."
+            placeholder={t('documents.filterPlaceholder')}
+            aria-label={t('documents.filterPlaceholder')}
             className={`${INPUT_CLASS} pl-9`}
           />
         </div>
       </Card>
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-[12px] bg-[var(--color-bg-surface)]" />
+        <div className="py-8 text-sm text-[var(--color-text-muted)]">
+          {t('states.loadingDocuments')}
+        </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<FileCheck2 className="h-6 w-6" />}
-          title="No documents found"
-          description="Create reusable document items to share across checklists."
+          title={query.trim() ? t('states.noResultsFor', { query }) : t('empty.noDocuments')}
           action={
-            <Button variant="primary" onClick={openCreate}>
-              Add Document
-            </Button>
+            query.trim() ? (
+              <Button variant="secondary" onClick={() => setQuery('')}>
+                {t('actions.clearFilters')}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={openCreate}>
+                {t('actions.addDocument')}
+              </Button>
+            )
           }
         />
       ) : (
@@ -214,24 +229,28 @@ export function DocumentsPage() {
                   )}
                   {d.where_to_get.en && (
                     <p className="text-xs text-[var(--color-text-link)]">
-                      Where to get: {d.where_to_get.en}
+                      {t('fields.whereToGo')}: {d.where_to_get.en}
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                   <Button size="sm" variant="secondary" onClick={() => openEdit(d)}>
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit
+                    {t('actions.edit')}
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => toggleArchive(d)}>
+                  <Button size="sm" variant="ghost" onClick={() => void toggleArchive(d)}>
                     <Archive className="h-3.5 w-3.5" />
-                    {d.status === 'archived' ? 'Restore' : 'Archive'}
+                    {d.status === 'archived' ? t('actions.restore') : t('actions.archive')}
                   </Button>
-                  {d.used_in_count === 0 && (
-                    <Button size="sm" variant="ghost" onClick={() => handleDelete(d)}>
-                      <Trash2 className="h-3.5 w-3.5 text-[var(--color-semantic-danger)]" />
-                    </Button>
-                  )}
+                  <Button
+                    size="sm"
+                    variant="danger-ghost"
+                    aria-label={`${t('actions.delete')} ${d.name.en}`}
+                    onClick={() => setPendingDelete(d)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t('actions.delete')}
+                  </Button>
                 </div>
               </div>
             </Card>
@@ -242,11 +261,11 @@ export function DocumentsPage() {
       <SideDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={editing ? 'Edit Document' : 'New Reusable Document'}
+        title={editing ? t('documents.editTitle') : t('documents.createTitle')}
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className={LABEL_CLASS}>Document Name (English) *</label>
+            <label className={LABEL_CLASS}>{t('fields.nameEn')} *</label>
             <input
               required
               value={nameEn}
@@ -256,7 +275,7 @@ export function DocumentsPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Name (සිංහල)</label>
+              <label className={LABEL_CLASS}>{t('fields.nameSi')}</label>
               <input
                 value={nameSi}
                 onChange={(e) => setNameSi(e.target.value)}
@@ -264,7 +283,7 @@ export function DocumentsPage() {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Name (தமிழ்)</label>
+              <label className={LABEL_CLASS}>{t('fields.nameTa')}</label>
               <input
                 value={nameTa}
                 onChange={(e) => setNameTa(e.target.value)}
@@ -273,7 +292,7 @@ export function DocumentsPage() {
             </div>
           </div>
           <div>
-            <label className={LABEL_CLASS}>Description (English)</label>
+            <label className={LABEL_CLASS}>{t('fields.descEn')}</label>
             <textarea
               rows={2}
               value={descEn}
@@ -282,7 +301,7 @@ export function DocumentsPage() {
             />
           </div>
           <div>
-            <label className={LABEL_CLASS}>Where to get (English)</label>
+            <label className={LABEL_CLASS}>{t('fields.whereEn')}</label>
             <input
               value={whereEn}
               onChange={(e) => setWhereEn(e.target.value)}
@@ -291,7 +310,7 @@ export function DocumentsPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Where to get (සිංහල)</label>
+              <label className={LABEL_CLASS}>{t('fields.whereSi')}</label>
               <input
                 value={whereSi}
                 onChange={(e) => setWhereSi(e.target.value)}
@@ -299,7 +318,7 @@ export function DocumentsPage() {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Where to get (தமிழ்)</label>
+              <label className={LABEL_CLASS}>{t('fields.whereTa')}</label>
               <input
                 value={whereTa}
                 onChange={(e) => setWhereTa(e.target.value)}
@@ -308,13 +327,13 @@ export function DocumentsPage() {
             </div>
           </div>
           <div>
-            <label className={LABEL_CLASS}>“How to get this document” Guide (optional)</label>
+            <label className={LABEL_CLASS}>{t('fields.howToGetGuide')}</label>
             <select
               value={getItGuideId}
               onChange={(e) => setGetItGuideId(e.target.value)}
               className={INPUT_CLASS}
             >
-              <option value="">None</option>
+              <option value="">{t('fields.none')}</option>
               {guides.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.title}
@@ -324,14 +343,28 @@ export function DocumentsPage() {
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
+              {t('actions.cancel')}
             </Button>
             <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Document'}
+              {saving ? t('states.saving') : t('actions.saveDocument')}
             </Button>
           </div>
         </form>
       </SideDrawer>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t('confirm.deleteTitle', { item: pendingDelete?.name.en ?? '' })}
+        body={
+          pendingDelete && pendingDelete.used_in_count > 0
+            ? t('confirm.deleteInUseBody', { count: pendingDelete.used_in_count })
+            : t('confirm.deleteBody')
+        }
+        confirmLabel={t('actions.delete')}
+        busy={deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

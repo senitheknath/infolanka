@@ -62,8 +62,29 @@ export interface MediaAssetInfo {
   used_in_guides: UsageEntry[];
 }
 
+export interface ActivityLogEntry {
+  id: string;
+  action:
+    | 'uploaded'
+    | 'created'
+    | 'updated'
+    | 'approved'
+    | 'published'
+    | 'restored'
+    | 'archived'
+    | 'deleted';
+  entity_type: 'guide' | 'media' | 'contact' | 'agency' | 'document' | 'source';
+  entity_id: string;
+  title: string;
+  detail: string;
+  uploaded_by: string;
+  role: UserRole;
+  timestamp: string;
+}
+
 export interface ReportsPayload {
   generated_at: string;
+  uploads_activity: ActivityLogEntry[];
   past_review_due: Array<{
     id: string;
     slug: string;
@@ -155,6 +176,69 @@ export class FileStorage {
 
     await this.rebuildIndex();
     this.initialized = true;
+  }
+
+  async listActivity(): Promise<ActivityLogEntry[]> {
+    await this.ensureInitialized();
+    const loaded = await readJsonFile<ActivityLogEntry[]>(this.paths.activityFile);
+    return loaded ? loaded.data : [];
+  }
+
+  async recordActivity(
+    entry: Omit<ActivityLogEntry, 'id' | 'timestamp'>,
+  ): Promise<ActivityLogEntry> {
+    await this.ensureInitialized();
+    const loaded = await readJsonFile<ActivityLogEntry[]>(this.paths.activityFile);
+    const existing = loaded ? loaded.data : [];
+    const now = new Date().toISOString();
+    const nowMs = Date.parse(now);
+
+    // Coalesce rapid consecutive draft autosaves by the same user on the same item
+    const first = existing[0];
+    if (
+      first &&
+      entry.action === 'updated' &&
+      first.action === 'updated' &&
+      first.entity_id === entry.entity_id &&
+      first.uploaded_by === entry.uploaded_by &&
+      nowMs - Date.parse(first.timestamp) < 60_000
+    ) {
+      const updatedFirst: ActivityLogEntry = {
+        ...first,
+        title: entry.title,
+        detail: entry.detail,
+        role: entry.role,
+        timestamp: now,
+      };
+      const next = [updatedFirst, ...existing.slice(1)];
+      await writeJsonAtomic(this.paths.activityFile, next);
+      return updatedFirst;
+    }
+
+    const created: ActivityLogEntry = {
+      id: createId('activity'),
+      ...entry,
+      timestamp: now,
+    };
+    const next = [created, ...existing].slice(0, 500);
+    await writeJsonAtomic(this.paths.activityFile, next);
+    return created;
+  }
+
+  private getEntityDisplayTitle(
+    collection: CollectionName,
+    item: EntityTypeMap[CollectionName],
+  ): string {
+    if (collection === 'sources') {
+      return (item as SourceRef).title;
+    }
+    if (collection === 'contacts') {
+      return (item as Contact).label.en;
+    }
+    if (collection === 'agencies') {
+      return (item as Agency).name.en;
+    }
+    return (item as RequiredDocument).name.en;
   }
 
   private async writeSeedData(): Promise<void> {
@@ -299,6 +383,7 @@ export class FileStorage {
   async createGuide(
     input: unknown,
     actorName = 'Officer',
+    actorRole: UserRole = 'admin',
   ): Promise<{ guide: Guide; revision: string }> {
     await this.ensureInitialized();
     const parsed = GuideSchema.parse(normalizeNfcDeep(input));
@@ -335,6 +420,15 @@ export class FileStorage {
     const targetPath = resolveInsideRoot(this.paths.guides, `${toSave.slug}.json`);
     const revision = await writeJsonAtomic(targetPath, toSave);
     await this.rebuildIndex();
+    await this.recordActivity({
+      action: 'created',
+      entity_type: 'guide',
+      entity_id: toSave.id,
+      title: toSave.locales['en-LK'].title || toSave.service_name || toSave.slug,
+      detail: toSave.slug,
+      uploaded_by: actorName,
+      role: actorRole,
+    });
     return { guide: toSave, revision };
   }
 
@@ -448,6 +542,17 @@ export class FileStorage {
     }
 
     await this.rebuildIndex();
+    const wasApprovedNow =
+      nextGuide.lifecycle.status === 'approved' && current.guide.lifecycle.status !== 'approved';
+    await this.recordActivity({
+      action: wasApprovedNow ? 'approved' : 'updated',
+      entity_type: 'guide',
+      entity_id: nextGuide.id,
+      title: nextGuide.locales['en-LK'].title || nextGuide.service_name || nextGuide.slug,
+      detail: nextGuide.slug,
+      uploaded_by: actor,
+      role: options.actorRole ?? 'admin',
+    });
     return {
       guide: nextGuide,
       revision,
@@ -567,6 +672,16 @@ export class FileStorage {
     const revision = await writeJsonAtomic(targetPath, publishedGuide);
     await this.writeVersionSnapshot(publishedGuide);
     await this.rebuildIndex();
+    await this.recordActivity({
+      action: 'published',
+      entity_type: 'guide',
+      entity_id: publishedGuide.id,
+      title:
+        publishedGuide.locales['en-LK'].title || publishedGuide.service_name || publishedGuide.slug,
+      detail: `${publishedGuide.slug} (v${publishedGuide.lifecycle.version})`,
+      uploaded_by: actor,
+      role,
+    });
     return { guide: publishedGuide, revision };
   }
 
@@ -613,6 +728,7 @@ export class FileStorage {
     idOrSlug: string,
     version: number,
     actorName = 'Officer',
+    actorRole: UserRole = 'admin',
   ): Promise<{ guide: Guide; revision: string }> {
     const found = await this.findGuideByIdOrSlug(idOrSlug);
     if (!found) {
@@ -644,10 +760,159 @@ export class FileStorage {
     const revision = await writeJsonAtomic(targetPath, restored);
     await this.writeVersionSnapshot(restored);
     await this.rebuildIndex();
+    await this.recordActivity({
+      action: 'restored',
+      entity_type: 'guide',
+      entity_id: restored.id,
+      title: restored.locales['en-LK'].title || restored.service_name || restored.slug,
+      detail: `${restored.slug} (from v${version})`,
+      uploaded_by: actorName,
+      role: actorRole,
+    });
     return { guide: restored, revision };
   }
 
-  async archiveGuide(slug: string): Promise<{ trashed_as: string }> {
+  private async unlinkCollectionEntityReferences(
+    collection: CollectionName,
+    id: string,
+  ): Promise<boolean> {
+    const guides = await this.listGuides();
+    let guidesModified = false;
+
+    for (const { item: g } of guides) {
+      let modified = false;
+      let agency_ids = g.agency_ids;
+      let sources = g.sources;
+      let documents = g.documents;
+      let contact_ids = g.contact_ids ?? [];
+      let steps = g.steps;
+      let block_order = g.block_order;
+
+      if (collection === 'agencies' && agency_ids.includes(id)) {
+        agency_ids = agency_ids.filter((item) => item !== id);
+        modified = true;
+      }
+      if (collection === 'sources' && sources.includes(id)) {
+        sources = sources.filter((item) => item !== id);
+        modified = true;
+      }
+      if (collection === 'documents' && documents.some((d) => d.document_id === id)) {
+        documents = documents.filter((d) => d.document_id !== id);
+        if (block_order) {
+          block_order = block_order.filter((b) => !(b.kind === 'document' && b.ref_id === id));
+        }
+        modified = true;
+      }
+      if (collection === 'contacts') {
+        if (contact_ids.includes(id)) {
+          contact_ids = contact_ids.filter((item) => item !== id);
+          modified = true;
+        }
+        if (steps.some((s) => s.contact_ids.includes(id))) {
+          steps = steps.map((s) =>
+            s.contact_ids.includes(id)
+              ? { ...s, contact_ids: s.contact_ids.filter((cid) => cid !== id) }
+              : s,
+          );
+          modified = true;
+        }
+        if (block_order && modified) {
+          block_order = block_order.filter((b) => !(b.kind === 'contact' && b.ref_id === id));
+        }
+      }
+
+      if (modified) {
+        const updated: Guide = {
+          ...g,
+          agency_ids,
+          sources,
+          documents,
+          contact_ids,
+          steps,
+          block_order,
+        };
+        const guidePath = resolveInsideRoot(this.paths.guides, `${g.slug}.json`);
+        await writeJsonAtomic(guidePath, updated);
+        guidesModified = true;
+      }
+    }
+
+    if (collection === 'agencies') {
+      const contacts = await this.listCollection('contacts');
+      for (const { item: c } of contacts) {
+        if (c.agency_id === id) {
+          const contactPath = resolveInsideRoot(this.paths.contacts, `${c.id}.json`);
+          await writeJsonAtomic(contactPath, { ...c, agency_id: null });
+        }
+      }
+    }
+
+    return guidesModified;
+  }
+
+  private async unlinkGuideReferences(guideId: string): Promise<void> {
+    const guides = await this.listGuides();
+    for (const { item: g } of guides) {
+      if (g.id === guideId) continue;
+      if (g.related.some((r) => r.guide_id === guideId)) {
+        const guidePath = resolveInsideRoot(this.paths.guides, `${g.slug}.json`);
+        await writeJsonAtomic(guidePath, {
+          ...g,
+          related: g.related.filter((r) => r.guide_id !== guideId),
+        });
+      }
+    }
+
+    const documents = await this.listCollection('documents');
+    for (const { item: d } of documents) {
+      if (d.get_it_guide_id === guideId) {
+        const docPath = resolveInsideRoot(this.paths.documents, `${d.id}.json`);
+        await writeJsonAtomic(docPath, { ...d, get_it_guide_id: null });
+      }
+    }
+  }
+
+  private async unlinkMediaFromGuides(asset: string): Promise<boolean> {
+    const guides = await this.listGuides();
+    let guidesModified = false;
+
+    for (const { item: g } of guides) {
+      const hasStepMedia = g.steps.some((s) => s.media.some((m) => m.asset === asset));
+      const hasTopMedia = (g.media ?? []).some((m) => m.asset === asset);
+      if (!hasStepMedia && !hasTopMedia) continue;
+
+      const removedMediaIds = new Set(
+        (g.media ?? []).filter((m) => m.asset === asset).map((m) => m.id),
+      );
+      const steps = g.steps.map((s) =>
+        s.media.some((m) => m.asset === asset)
+          ? { ...s, media: s.media.filter((m) => m.asset !== asset) }
+          : s,
+      );
+      const media = (g.media ?? []).filter((m) => m.asset !== asset);
+      const block_order = g.block_order
+        ? g.block_order.filter((b) => !(b.kind === 'media' && removedMediaIds.has(b.ref_id)))
+        : g.block_order;
+
+      const guidePath = resolveInsideRoot(this.paths.guides, `${g.slug}.json`);
+      await writeJsonAtomic(guidePath, {
+        ...g,
+        steps,
+        media,
+        block_order,
+      });
+      guidesModified = true;
+    }
+
+    return guidesModified;
+  }
+
+  async archiveGuide(
+    slug: string,
+    actorName = 'Officer',
+    actorRole: UserRole = 'admin',
+    permanent = false,
+  ): Promise<{ trashed_as?: string; permanently_deleted?: string }> {
     await this.ensureInitialized();
     if (!isSafeSlug(slug)) {
       throw new HttpError(400, 'INVALID_SLUG', 'Invalid slug');
@@ -657,6 +922,29 @@ export class FileStorage {
     if (!existing) {
       throw new HttpError(404, 'NOT_FOUND', `Guide "${slug}" not found`);
     }
+    const title =
+      existing.data.locales['en-LK'].title || existing.data.service_name || existing.data.slug;
+
+    if (permanent) {
+      await this.unlinkGuideReferences(existing.data.id);
+      await fs.unlink(targetPath);
+      if (isSafeIdentifier(existing.data.id)) {
+        const versionsDir = resolveInsideRoot(this.paths.versions, existing.data.id);
+        await fs.rm(versionsDir, { recursive: true, force: true });
+      }
+      await this.rebuildIndex();
+      await this.recordActivity({
+        action: 'deleted',
+        entity_type: 'guide',
+        entity_id: existing.data.id,
+        title,
+        detail: `${slug}.json permanently deleted`,
+        uploaded_by: actorName,
+        role: actorRole,
+      });
+      return { permanently_deleted: slug };
+    }
+
     const trashed_as = await moveFileToTrash(
       this.paths.trash,
       'guides',
@@ -664,6 +952,15 @@ export class FileStorage {
       targetPath,
     );
     await this.rebuildIndex();
+    await this.recordActivity({
+      action: 'archived',
+      entity_type: 'guide',
+      entity_id: existing.data.id,
+      title,
+      detail: slug,
+      uploaded_by: actorName,
+      role: actorRole,
+    });
     return { trashed_as };
   }
 
@@ -722,9 +1019,24 @@ export class FileStorage {
     };
   }
 
+  private getActivityEntityType(collection: CollectionName): ActivityLogEntry['entity_type'] {
+    switch (collection) {
+      case 'contacts':
+        return 'contact';
+      case 'agencies':
+        return 'agency';
+      case 'documents':
+        return 'document';
+      case 'sources':
+        return 'source';
+    }
+  }
+
   async createCollectionItem<K extends CollectionName>(
     collection: K,
     input: unknown,
+    actorName = 'Officer',
+    actorRole: UserRole = 'admin',
   ): Promise<StoredRecord<EntityTypeMap[K]>> {
     await this.ensureInitialized();
     const normalized = normalizeNfcDeep(input) as Record<string, unknown>;
@@ -745,6 +1057,15 @@ export class FileStorage {
       throw new HttpError(409, 'ID_EXISTS', `${collection} item "${id}" already exists`);
     }
     const revision = await writeJsonAtomic(targetPath, item);
+    await this.recordActivity({
+      action: 'created',
+      entity_type: this.getActivityEntityType(collection),
+      entity_id: id,
+      title: this.getEntityDisplayTitle(collection, item),
+      detail: `${collection}/${id}.json`,
+      uploaded_by: actorName,
+      role: actorRole,
+    });
     return { item, revision };
   }
 
@@ -753,6 +1074,8 @@ export class FileStorage {
     id: string,
     input: unknown,
     expectedRevision?: string,
+    actorName = 'Officer',
+    actorRole: UserRole = 'admin',
   ): Promise<StoredRecord<EntityTypeMap[K]>> {
     await this.ensureInitialized();
     if (!isSafeIdentifier(id)) {
@@ -770,37 +1093,80 @@ export class FileStorage {
     const schema = this.getCollectionSchema(collection);
     const item = schema.parse({ ...normalized, id }) as EntityTypeMap[K];
     const revision = await writeJsonAtomic(targetPath, item);
+    await this.recordActivity({
+      action: 'updated',
+      entity_type: this.getActivityEntityType(collection),
+      entity_id: id,
+      title: this.getEntityDisplayTitle(collection, item),
+      detail: `${collection}/${id}.json`,
+      uploaded_by: actorName,
+      role: actorRole,
+    });
     return { item, revision };
   }
 
   async deleteCollectionItem<K extends CollectionName>(
     collection: K,
     id: string,
-  ): Promise<{ trashed_as: string }> {
+    actorName = 'Officer',
+    actorRole: UserRole = 'admin',
+    permanent = false,
+  ): Promise<{ trashed_as?: string; permanently_deleted?: string }> {
     await this.ensureInitialized();
     if (!isSafeIdentifier(id)) {
       throw new HttpError(400, 'INVALID_ID', 'Invalid identifier');
     }
-    const usage = await this.getItemUsage(id);
-    if (usage.length > 0) {
-      throw new HttpError(
-        409,
-        'ITEM_IN_USE',
-        `Cannot delete ${id} because it is used in ${usage.length} guide(s). Archive it instead.`,
-        { used_in: usage },
-      );
+    if (!permanent) {
+      const usage = await this.getItemUsage(id);
+      if (usage.length > 0) {
+        throw new HttpError(
+          409,
+          'ITEM_IN_USE',
+          `Cannot delete ${id} because it is used in ${usage.length} guide(s). Archive it instead.`,
+          { used_in: usage },
+        );
+      }
     }
     const targetPath = resolveInsideRoot(this.paths[collection], `${id}.json`);
     const current = await readJsonFile<unknown>(targetPath);
     if (!current) {
       throw new HttpError(404, 'NOT_FOUND', `Item "${id}" not found`);
     }
+    const parsedItem = this.getCollectionSchema(collection).parse(current.data) as EntityTypeMap[K];
+
+    if (permanent) {
+      const guidesModified = await this.unlinkCollectionEntityReferences(collection, id);
+      await fs.unlink(targetPath);
+      if (guidesModified) {
+        await this.rebuildIndex();
+      }
+      await this.recordActivity({
+        action: 'deleted',
+        entity_type: this.getActivityEntityType(collection),
+        entity_id: id,
+        title: this.getEntityDisplayTitle(collection, parsedItem),
+        detail: `${collection}/${id}.json permanently deleted`,
+        uploaded_by: actorName,
+        role: actorRole,
+      });
+      return { permanently_deleted: `${collection}/${id}.json` };
+    }
+
     const trashed_as = await moveFileToTrash(
       this.paths.trash,
       collection,
       `${id}.json`,
       targetPath,
     );
+    await this.recordActivity({
+      action: 'archived',
+      entity_type: this.getActivityEntityType(collection),
+      entity_id: id,
+      title: this.getEntityDisplayTitle(collection, parsedItem),
+      detail: trashed_as,
+      uploaded_by: actorName,
+      role: actorRole,
+    });
     return { trashed_as };
   }
 
@@ -885,12 +1251,22 @@ export class FileStorage {
     return result.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
 
-  async deleteMedia(filename: string): Promise<{ trashed_as: string }> {
+  async deleteMedia(
+    filename: string,
+    actorName = 'Officer',
+    actorRole: UserRole = 'admin',
+    permanent = false,
+  ): Promise<{ trashed_as?: string; permanently_deleted?: string }> {
     await this.ensureInitialized();
     if (!/^[a-z0-9._-]+\.(png|jpe?g|webp)$/.test(filename)) {
       throw new HttpError(400, 'INVALID_FILENAME', 'Invalid media filename');
     }
     const targetPath = resolveInsideRoot(this.paths.media, filename);
+    try {
+      await fs.stat(targetPath);
+    } catch {
+      throw new HttpError(404, 'NOT_FOUND', `Media "${filename}" not found`);
+    }
     const asset = `media/${filename}`;
     const guides = await this.listGuides();
     const usedIn = guides.filter(
@@ -898,14 +1274,42 @@ export class FileStorage {
         g.steps.some((s) => s.media.some((m) => m.asset === asset)) ||
         (g.media ?? []).some((m) => m.asset === asset),
     );
-    if (usedIn.length > 0) {
+    if (!permanent && usedIn.length > 0) {
       throw new HttpError(
         409,
         'MEDIA_IN_USE',
         `Cannot delete ${filename} because it is used in ${usedIn.length} guide(s).`,
       );
     }
+
+    if (permanent) {
+      const guidesModified = await this.unlinkMediaFromGuides(asset);
+      await fs.unlink(targetPath);
+      if (guidesModified) {
+        await this.rebuildIndex();
+      }
+      await this.recordActivity({
+        action: 'deleted',
+        entity_type: 'media',
+        entity_id: filename,
+        title: filename,
+        detail: `${asset} permanently deleted`,
+        uploaded_by: actorName,
+        role: actorRole,
+      });
+      return { permanently_deleted: asset };
+    }
+
     const trashed_as = await moveFileToTrash(this.paths.trash, 'media', filename, targetPath);
+    await this.recordActivity({
+      action: 'archived',
+      entity_type: 'media',
+      entity_id: filename,
+      title: filename,
+      detail: trashed_as,
+      uploaded_by: actorName,
+      role: actorRole,
+    });
     return { trashed_as };
   }
 
@@ -995,12 +1399,13 @@ export class FileStorage {
     const today = new Date().toISOString().slice(0, 10);
     const todayMs = Date.parse(`${today}T00:00:00Z`);
 
-    const [guides, contacts, agencies, documents, sources] = await Promise.all([
+    const [guides, contacts, agencies, documents, sources, uploads_activity] = await Promise.all([
       this.listGuides(),
       this.listCollection('contacts'),
       this.listCollection('agencies'),
       this.listCollection('documents'),
       this.listCollection('sources'),
+      this.listActivity(),
     ]);
 
     const past_review_due: ReportsPayload['past_review_due'] = [];
@@ -1085,6 +1490,7 @@ export class FileStorage {
 
     return {
       generated_at: new Date().toISOString(),
+      uploads_activity,
       past_review_due,
       missing_translations,
       stale_contacts,

@@ -5,7 +5,7 @@ import { INPUT_CLASS, LABEL_CLASS } from '../../common/UiPrimitives';
 import type { BlockEditorProps } from './BlockSharedTypes';
 
 export function FeeBlock({ refId, guide, locale, onChangeGuide }: BlockEditorProps) {
-  const { notify } = useApp();
+  const { notify, t } = useApp();
   const cost = guide.costs.find((c) => c.id === refId);
   const [amountInput, setAmountInput] = useState(cost?.amount ?? '0.00');
 
@@ -25,8 +25,7 @@ export function FeeBlock({ refId, guide, locale, onChangeGuide }: BlockEditorPro
     if (!parsed) {
       notify({
         tone: 'warning',
-        title: 'Invalid LKR amount',
-        message: 'Enter a valid value like "1,000" or "Free".',
+        title: t('msg.invalidAmount'),
       });
       return;
     }
@@ -38,37 +37,37 @@ export function FeeBlock({ refId, guide, locale, onChangeGuide }: BlockEditorPro
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label className={LABEL_CLASS}>Charge Type</label>
+          <label className={LABEL_CLASS}>{t('fields.chargeType')}</label>
           <select
             value={cost.type}
             onChange={(e) => updateCost({ type: e.target.value as CostType })}
             className={INPUT_CLASS}
           >
-            {CostTypeSchema.options.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            {CostTypeSchema.options.map((ct) => (
+              <option key={ct} value={ct}>
+                {ct}
               </option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className={LABEL_CLASS}>Amount (LKR)</label>
+          <label className={LABEL_CLASS}>{t('fields.fee')} (LKR)</label>
           <input
             type="text"
             value={amountInput}
             onChange={(e) => setAmountInput(e.target.value)}
             onBlur={handleAmountBlur}
-            placeholder='e.g. "1,000" or "Free"'
+            placeholder="1,000"
             className={INPUT_CLASS}
           />
           <p className="mt-0.5 text-[10px] text-[var(--color-text-muted)]">
-            Stored format: {cost.currency} {cost.amount}
+            {cost.currency} {cost.amount}
           </p>
         </div>
 
         <div>
-          <label className={LABEL_CLASS}>Valid From</label>
+          <label className={LABEL_CLASS}>{t('fields.validFrom')}</label>
           <input
             type="date"
             value={cost.valid_from}
@@ -79,7 +78,9 @@ export function FeeBlock({ refId, guide, locale, onChangeGuide }: BlockEditorPro
       </div>
 
       <div>
-        <label className={LABEL_CLASS}>Fee Note ({locale})</label>
+        <label className={LABEL_CLASS}>
+          {t('editor.feeNote')} ({locale})
+        </label>
         <input
           type="text"
           value={note}
@@ -100,7 +101,6 @@ export function FeeBlock({ refId, guide, locale, onChangeGuide }: BlockEditorPro
               };
             });
           }}
-          placeholder="e.g. Standard one-day processing fee"
           className={INPUT_CLASS}
         />
       </div>

@@ -2,14 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image as ImageIcon, ImagePlus, Trash2 } from 'lucide-react';
 import { api, type MediaAssetItem } from '../api/client';
 import { useApp } from '../contexts/appContextStore';
-import { Card, EmptyState } from '../components/common/UiPrimitives';
+import { Card, ConfirmDialog, EmptyState } from '../components/common/UiPrimitives';
 import { UsageBadgeButton } from '../components/common/UsageModalButton';
 
 export function MediaPage() {
   const [assets, setAssets] = useState<MediaAssetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-  const { notify } = useApp();
+  const [pendingDelete, setPendingDelete] = useState<MediaAssetItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { notify, t } = useApp();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -19,13 +21,13 @@ export function MediaPage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Failed to load media',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.loadFailed', { items: t('nav.media').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     load();
@@ -37,13 +39,13 @@ export function MediaPage() {
     setUploading(true);
     try {
       const uploaded = await api.uploadMedia(file);
-      notify({ tone: 'success', title: 'Uploaded image', message: uploaded.filename });
+      notify({ tone: 'success', title: t('msg.imageUploaded'), message: uploaded.filename });
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Upload failed',
-        message: err instanceof Error ? err.message : 'Max 5 MB PNG/JPG/WebP',
+        title: t('msg.uploadFailed'),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setUploading(false);
@@ -51,43 +53,33 @@ export function MediaPage() {
     }
   };
 
-  const handleDelete = async (asset: MediaAssetItem) => {
-    if (asset.used_in_count > 0) {
-      notify({
-        tone: 'warning',
-        title: 'Image is used in guides',
-        message: `Remove references from ${asset.used_in_count} guide(s) first.`,
-      });
-      return;
-    }
-    if (!window.confirm(`Move "${asset.filename}" to _trash?`)) return;
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await api.deleteMedia(asset.filename);
-      notify({ tone: 'success', title: 'Image moved to _trash' });
+      await api.deleteMedia(pendingDelete.filename, true);
+      notify({ tone: 'success', title: t('msg.imageDeleted') });
+      setPendingDelete(null);
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Delete failed',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.deleteFailed', { item: pendingDelete.filename }),
+        message: err instanceof Error ? err.message : undefined,
       });
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Media Library</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            Uploaded PNG, JPG, and WebP images stored in{' '}
-            <code className="text-xs">/data/media</code> (max 5 MB).
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold">{t('nav.media')}</h1>
 
         <label className="inline-flex min-h-[40px] items-center gap-2 rounded-[12px] bg-[var(--color-action-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--color-action-primary-hover)] cursor-pointer">
           <ImagePlus className="h-4 w-4" strokeWidth={1.8} />
-          <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
+          <span>{uploading ? t('states.uploading') : t('actions.uploadImage')}</span>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -98,13 +90,11 @@ export function MediaPage() {
       </div>
 
       {loading ? (
-        <div className="h-40 animate-pulse rounded-[12px] bg-[var(--color-bg-surface)]" />
+        <div className="py-8 text-sm text-[var(--color-text-muted)]">
+          {t('states.loadingMedia')}
+        </div>
       ) : assets.length === 0 ? (
-        <EmptyState
-          icon={<ImageIcon className="h-6 w-6" />}
-          title="No uploaded images yet"
-          description="Upload screenshots or form previews here or directly inside any Step / Media block."
-        />
+        <EmptyState icon={<ImageIcon className="h-6 w-6" />} title={t('empty.noMedia')} />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {assets.map((item) => (
@@ -122,20 +112,33 @@ export function MediaPage() {
                     usedInGuides={item.used_in_guides}
                   />
                 </div>
-                {item.used_in_count === 0 && (
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(item)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-semantic-danger)] hover:underline cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Move to _trash
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setPendingDelete(item)}
+                  aria-label={`${t('actions.delete')} ${item.filename}`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-semantic-danger)] hover:underline cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> {t('actions.delete')}
+                </button>
               </div>
             </Card>
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t('confirm.deleteTitle', { item: pendingDelete?.filename ?? '' })}
+        body={
+          pendingDelete && pendingDelete.used_in_count > 0
+            ? t('confirm.deleteInUseBody', { count: pendingDelete.used_in_count })
+            : t('confirm.deleteBody')
+        }
+        confirmLabel={t('actions.delete')}
+        busy={deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

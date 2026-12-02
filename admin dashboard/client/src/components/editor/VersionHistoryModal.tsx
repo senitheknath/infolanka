@@ -4,6 +4,7 @@ import type { Guide } from '@shared/index';
 import { api, type GuideResponse } from '../../api/client';
 import { useApp } from '../../contexts/appContextStore';
 import { Badge, Button, Modal, StatusBadge } from '../common/UiPrimitives';
+import { formatStandardDateTime } from '../../i18n/translations';
 
 interface VersionHistoryModalProps {
   open: boolean;
@@ -24,7 +25,7 @@ export function VersionHistoryModal({
   const [snapshot, setSnapshot] = useState<Guide | null>(null);
   const [loadingSnap, setLoadingSnap] = useState(false);
   const [restoring, setRestoring] = useState(false);
-  const { notify } = useApp();
+  const { notify, t } = useApp();
 
   useEffect(() => {
     if (open && versions.length > 0 && selectedVersion === null) {
@@ -64,15 +65,14 @@ export function VersionHistoryModal({
       onRestored(res);
       notify({
         tone: 'success',
-        title: `Restored version v${selectedVersion}`,
-        message: 'Loaded snapshot as a new draft version.',
+        title: t('msg.guideRestored', { version: selectedVersion }),
       });
       onClose();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Restore failed',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.updateFailed', { item: t('citizen.guideLabel').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setRestoring(false);
@@ -80,24 +80,18 @@ export function VersionHistoryModal({
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Version History & Side-by-Side Compare"
-      subtitle="Every save of a published guide archives a snapshot in /data/_versions."
-      maxWidth="max-w-5xl"
-    >
+    <Modal open={open} onClose={onClose} title={t('history.title')} maxWidth="max-w-5xl">
       {versions.length === 0 ? (
         <div className="py-10 text-center text-sm text-[var(--color-text-muted)]">
           <History className="mx-auto mb-2 h-8 w-8 opacity-50" />
-          No published snapshots yet. Publish this guide to start recording version history.
+          {t('empty.noSnapshots')}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {/* Version list */}
           <div className="space-y-2 border-r border-[var(--color-border-subtle)] pr-3">
             <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-              Saved Snapshots
+              {t('history.snapshots')}
             </div>
             {versions.map((v) => (
               <button
@@ -115,10 +109,10 @@ export function VersionHistoryModal({
                   <StatusBadge status={v.status} />
                 </div>
                 <div className="mt-1 text-[var(--color-text-secondary)]">
-                  By {v.updated_by || 'Officer'}
+                  {v.updated_by || t('fields.owner')}
                 </div>
                 <div className="text-[11px] text-[var(--color-text-muted)]">
-                  {v.updated_at.slice(0, 16).replace('T', ' ')}
+                  {formatStandardDateTime(v.updated_at)}
                 </div>
               </button>
             ))}
@@ -128,26 +122,30 @@ export function VersionHistoryModal({
           <div className="space-y-4 md:col-span-2">
             {loadingSnap ? (
               <p className="py-8 text-center text-sm text-[var(--color-text-muted)]">
-                Loading snapshot...
+                {t('states.loadingSnapshot')}
               </p>
             ) : snapshot ? (
               <>
                 <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[var(--color-bg-surface-subtle)] p-3">
                   <div className="text-xs">
-                    Comparing <strong>Snapshot v{snapshot.lifecycle.version}</strong> with{' '}
-                    <strong>Current Working Copy (v{guide.lifecycle.version})</strong>
+                    {t('history.comparing', {
+                      snap: snapshot.lifecycle.version,
+                      current: guide.lifecycle.version,
+                    })}
                   </div>
                   <Button variant="primary" size="sm" onClick={handleRestore} disabled={restoring}>
                     <RotateCcw className="h-3.5 w-3.5" />
-                    {restoring ? 'Restoring...' : `Restore v${snapshot.lifecycle.version}`}
+                    {restoring ? t('states.restoring') : t('actions.restore')}
                   </Button>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-[12px] border border-[var(--color-border-subtle)] p-3 text-xs space-y-2">
                     <div className="flex items-center justify-between">
-                      <Badge tone="neutral">Snapshot v{snapshot.lifecycle.version}</Badge>
-                      <span>{snapshot.steps.length} steps</span>
+                      <Badge tone="neutral">
+                        {t('history.snapshotLabel', { version: snapshot.lifecycle.version })}
+                      </Badge>
+                      <span>{t('guides.stepsCount', { count: snapshot.steps.length })}</span>
                     </div>
                     <div className="font-bold text-sm">{snapshot.locales['en-LK'].title}</div>
                     <p className="text-[var(--color-text-secondary)]">
@@ -156,7 +154,8 @@ export function VersionHistoryModal({
                     <div className="space-y-1 pt-2 border-t border-[var(--color-border-subtle)]">
                       {snapshot.steps.map((s) => (
                         <div key={s.id} className="truncate">
-                          {s.order}. {snapshot.locales['en-LK'].steps[s.id]?.title || '(untitled)'}
+                          {s.order}.{' '}
+                          {snapshot.locales['en-LK'].steps[s.id]?.title || t('editor.untitled')}
                         </div>
                       ))}
                     </div>
@@ -164,8 +163,10 @@ export function VersionHistoryModal({
 
                   <div className="rounded-[12px] border border-[var(--color-action-primary)]/40 p-3 text-xs space-y-2">
                     <div className="flex items-center justify-between">
-                      <Badge tone="primary">Current v{guide.lifecycle.version}</Badge>
-                      <span>{guide.steps.length} steps</span>
+                      <Badge tone="primary">
+                        {t('history.currentLabel', { version: guide.lifecycle.version })}
+                      </Badge>
+                      <span>{t('guides.stepsCount', { count: guide.steps.length })}</span>
                     </div>
                     <div className="font-bold text-sm">{guide.locales['en-LK'].title}</div>
                     <p className="text-[var(--color-text-secondary)]">
@@ -174,7 +175,8 @@ export function VersionHistoryModal({
                     <div className="space-y-1 pt-2 border-t border-[var(--color-border-subtle)]">
                       {guide.steps.map((s) => (
                         <div key={s.id} className="truncate">
-                          {s.order}. {guide.locales['en-LK'].steps[s.id]?.title || '(untitled)'}
+                          {s.order}.{' '}
+                          {guide.locales['en-LK'].steps[s.id]?.title || t('editor.untitled')}
                         </div>
                       ))}
                     </div>

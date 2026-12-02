@@ -21,20 +21,20 @@ import { ToastViewport } from '../common/UiPrimitives';
 import { GlobalSearchModal } from './GlobalSearchModal';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: Home, end: true },
-  { to: '/guides', label: 'Guides', icon: FileText },
-  { to: '/contacts', label: 'Contacts', icon: Phone },
-  { to: '/agencies', label: 'Agencies', icon: Building2 },
-  { to: '/documents', label: 'Documents', icon: FileCheck2 },
-  { to: '/sources', label: 'Sources', icon: Link2 },
-  { to: '/media', label: 'Media', icon: ImageIcon },
-  { to: '/review-queue', label: 'Review Queue', icon: ClipboardCheck },
-  { to: '/reports', label: 'Reports', icon: AlertTriangle },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/', labelKey: 'nav.dashboard', icon: Home, end: true },
+  { to: '/guides', labelKey: 'nav.guides', icon: FileText },
+  { to: '/contacts', labelKey: 'nav.contacts', icon: Phone },
+  { to: '/agencies', labelKey: 'nav.agencies', icon: Building2 },
+  { to: '/documents', labelKey: 'nav.documents', icon: FileCheck2 },
+  { to: '/sources', labelKey: 'nav.sources', icon: Link2 },
+  { to: '/media', labelKey: 'nav.media', icon: ImageIcon },
+  { to: '/review-queue', labelKey: 'nav.reviewQueue', icon: ClipboardCheck },
+  { to: '/reports', labelKey: 'nav.reports', icon: AlertTriangle },
+  { to: '/settings', labelKey: 'nav.settings', icon: Settings },
 ] as const;
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
-  const { actor, setSearchOpen } = useApp();
+  const { actor, setSearchOpen, t, isOnline } = useApp();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navContent = (
@@ -42,8 +42,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       <div className="brand-header-gradient flex items-center gap-3 px-4 py-4 text-white">
         <BrandLogo size={38} />
         <div className="min-w-0">
-          <div className="truncate text-sm font-bold leading-tight">Sri Lanka Info Center</div>
-          <div className="truncate text-[11px] text-white/85">Officer Content Studio</div>
+          <div className="truncate text-sm font-bold leading-tight">{t('app.name')}</div>
         </div>
       </div>
 
@@ -55,7 +54,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         >
           <span className="flex items-center gap-2">
             <Search className="h-3.5 w-3.5" strokeWidth={1.8} />
-            Quick search...
+            {t('app.quickSearch')}
           </span>
           <kbd className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1.5 py-0.5 text-[10px] font-semibold">
             Ctrl+K
@@ -63,7 +62,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-label="Primary navigation">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-label={t('app.primaryNav')}>
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
@@ -81,7 +80,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               }
             >
               <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </NavLink>
           );
         })}
@@ -97,7 +96,9 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             <div className="truncate font-semibold text-[var(--color-text-primary)]">
               {actor.name}
             </div>
-            <div className="capitalize text-[var(--color-text-muted)]">Role: {actor.role}</div>
+            <div className="capitalize text-[var(--color-text-muted)]">
+              {t('app.roleLabel')}: {actor.role}
+            </div>
           </div>
           <span className="rounded-full bg-[var(--color-action-primary)] px-2 py-0.5 text-[10px] font-semibold text-white uppercase">
             {actor.role}
@@ -110,7 +111,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)]">
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {t('app.skipToContent')}
       </a>
 
       {/* Desktop sidebar */}
@@ -130,7 +131,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
-              aria-label="Close navigation menu"
+              aria-label={t('app.closeMenu')}
               className="absolute top-3 right-3 z-10 rounded-lg bg-white/20 p-1.5 text-white cursor-pointer"
             >
               <X className="h-5 w-5" strokeWidth={1.8} />
@@ -148,23 +149,32 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label={t('app.openMenu')}
               className="rounded-lg p-1.5 hover:bg-white/15 cursor-pointer"
             >
               <Menu className="h-5 w-5" strokeWidth={1.8} />
             </button>
             <BrandLogo size={30} />
-            <span className="text-sm font-bold">Sri Lanka Info Center</span>
+            <span className="text-sm font-bold">{t('app.name')}</span>
           </div>
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            aria-label="Open global search"
+            aria-label={t('app.openSearch')}
             className="rounded-lg p-1.5 hover:bg-white/15 cursor-pointer"
           >
             <Search className="h-5 w-5" strokeWidth={1.8} />
           </button>
         </header>
+
+        {!isOnline && (
+          <div
+            role="status"
+            className="border-b border-[var(--color-semantic-warning)]/30 bg-[var(--color-semantic-warning-soft)] px-4 py-2 text-xs font-medium text-[var(--color-semantic-warning)]"
+          >
+            {t('app.offlineBanner')}
+          </div>
+        )}
 
         <main id="main-content" className="min-w-0 flex-1">
           {children}

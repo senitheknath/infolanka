@@ -9,6 +9,7 @@ import type {
   RequiredDocument,
   SourceRef,
 } from '@shared/index';
+import { useApp } from '../../contexts/appContextStore';
 import { CitizenGuideView, type CitizenPreviewMode } from './CitizenGuideView';
 
 type DeviceViewport = 'phone' | 'tablet' | 'desktop';
@@ -41,6 +42,7 @@ export function CitizenPreviewPane({
   const [viewport, setViewport] = useState<DeviceViewport>('phone');
   const [previewMode, setPreviewMode] = useState<CitizenPreviewMode>('guide');
   const [interactionMode, setInteractionMode] = useState<'edit' | 'citizen'>('edit');
+  const { t } = useApp();
 
   const frameWidth =
     viewport === 'phone'
@@ -57,13 +59,13 @@ export function CitizenPreviewPane({
         <div
           className="inline-flex rounded-[10px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-0.5"
           role="group"
-          aria-label="Preview viewport size"
+          aria-label={t('preview.viewport')}
         >
           {(
             [
-              { id: 'phone', label: 'Phone', icon: Smartphone },
-              { id: 'tablet', label: 'Tablet', icon: Tablet },
-              { id: 'desktop', label: 'Desktop', icon: Monitor },
+              { id: 'phone', label: t('preview.phone'), icon: Smartphone },
+              { id: 'tablet', label: t('preview.tablet'), icon: Tablet },
+              { id: 'desktop', label: t('preview.desktop'), icon: Monitor },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -91,7 +93,7 @@ export function CitizenPreviewPane({
         <div
           className="inline-flex rounded-[10px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-0.5"
           role="group"
-          aria-label="Preview language"
+          aria-label={t('preview.language')}
         >
           {(
             [
@@ -124,12 +126,12 @@ export function CitizenPreviewPane({
           <select
             value={previewMode}
             onChange={(e) => setPreviewMode(e.target.value as CitizenPreviewMode)}
-            aria-label="Preview screen mode"
+            aria-label={t('preview.screenMode')}
             className="rounded-[10px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-primary)]"
           >
-            <option value="guide">Guide Page</option>
-            <option value="search_card">Search Result Card</option>
-            <option value="home_preview">Home Category</option>
+            <option value="guide">{t('preview.modeGuide')}</option>
+            <option value="search_card">{t('preview.modeSearchCard')}</option>
+            <option value="home_preview">{t('preview.modeHome')}</option>
           </select>
 
           <button
@@ -140,9 +142,8 @@ export function CitizenPreviewPane({
                 ? 'border-[var(--color-semantic-success)] bg-[var(--color-semantic-success-soft)] text-[var(--color-semantic-success)]'
                 : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] text-[var(--color-action-primary)]'
             }`}
-            title="Switch between clicking preview blocks to jump in editor vs pure citizen testing"
           >
-            {interactionMode === 'edit' ? 'Edit Mode (click jumps)' : 'Citizen Mode'}
+            {interactionMode === 'edit' ? t('preview.editMode') : t('preview.citizenMode')}
           </button>
         </div>
       </div>

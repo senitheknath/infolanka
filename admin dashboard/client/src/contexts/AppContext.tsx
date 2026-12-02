@@ -1,10 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { UserRole } from '@shared/index';
 import { setApiActor, type ActorIdentity } from '../api/client';
+import { translate, type TranslationKey, type UiLang } from '../i18n/translations';
 import { AppContext, type ThemeMode, type ToastItem } from './appContextStore';
 
 const ACTOR_STORAGE_KEY = 'infolanka_actor_v1';
 const THEME_STORAGE_KEY = 'infolanka_theme_v1';
+const UI_LANG_STORAGE_KEY = 'taprofind_ui_lang_v1';
+
+function loadInitialUiLang(): UiLang {
+  try {
+    const raw = localStorage.getItem(UI_LANG_STORAGE_KEY);
+    if (raw === 'en' || raw === 'si' || raw === 'ta') {
+      return raw;
+    }
+  } catch {
+    // ignore
+  }
+  return 'en';
+}
 
 function loadInitialActor(): ActorIdentity {
   try {
@@ -24,7 +38,7 @@ function loadInitialActor(): ActorIdentity {
 function loadInitialTheme(): ThemeMode {
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw === 'light' || raw === 'dark' || raw === 'high-contrast') {
+    if (raw === 'light' || raw === 'dark') {
       return raw;
     }
   } catch {
@@ -40,6 +54,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return initial;
   });
   const [theme, setThemeState] = useState<ThemeMode>(loadInitialTheme);
+  const [uiLang, setUiLangState] = useState<UiLang>(loadInitialUiLang);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -62,9 +80,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const setUiLang = useCallback((next: UiLang) => {
+    setUiLangState(next);
+    try {
+      localStorage.setItem(UI_LANG_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const t = useCallback(
+    (key: TranslationKey, vars?: Record<string, string | number>) => translate(uiLang, key, vars),
+    [uiLang],
+  );
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -98,6 +141,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setActor,
         theme,
         setTheme,
+        uiLang,
+        setUiLang,
+        t,
+        isOnline,
         toasts,
         notify,
         dismissToast,

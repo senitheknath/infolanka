@@ -38,6 +38,12 @@ import {
   type StepChannel,
 } from '@shared/index';
 import { MarkdownView } from '../../utils/MarkdownView';
+import {
+  formatStandardDate,
+  localeCodeToUiLang,
+  translate,
+  type TranslationKey,
+} from '../../i18n/translations';
 import { BrandLogo } from '../common/BrandLogo';
 
 export type CitizenPreviewMode = 'guide' | 'search_card' | 'home_preview';
@@ -56,121 +62,6 @@ export interface CitizenGuideViewProps {
   onSelectBlock?: (blockId: string) => void;
   onLocaleChange?: (locale: LocaleCode) => void;
 }
-
-const UI_COPY: Record<
-  LocaleCode,
-  {
-    verified: string;
-    unverifiedWarning: string;
-    outdatedWarning: string;
-    infoOnlyNotice: string;
-    estCost: string;
-    estTime: string;
-    validity: string;
-    whoCanApply: string;
-    outcome: string;
-    requiredDocs: string;
-    progressLabel: string;
-    stepsTitle: string;
-    markDone: string;
-    completed: string;
-    openOfficial: string;
-    feesTitle: string;
-    contactsTitle: string;
-    faqTitle: string;
-    relatedTitle: string;
-    sourcesTitle: string;
-    callNow: string;
-    copy: string;
-    copied: string;
-    free: string;
-    enFallback: string;
-  }
-> = {
-  'en-LK': {
-    verified: 'Last verified',
-    unverifiedWarning: 'Draft information — pending official verification.',
-    outdatedWarning:
-      'Notice: This guide is past its scheduled review date. Verify with the agency.',
-    infoOnlyNotice:
-      'Information-only guide · Confirm current fees and forms with the official agency.',
-    estCost: 'Estimated fee',
-    estTime: 'Processing time',
-    validity: 'Validity',
-    whoCanApply: 'Who can apply',
-    outcome: 'What you receive',
-    requiredDocs: 'Required Documents Checklist',
-    progressLabel: 'Your progress',
-    stepsTitle: 'Step-by-step instructions',
-    markDone: 'Mark step as done',
-    completed: 'Completed',
-    openOfficial: 'Open official site',
-    feesTitle: 'Official Fees & Charges',
-    contactsTitle: 'Offices & Helplines',
-    faqTitle: 'Frequently Asked Questions',
-    relatedTitle: 'Related Guides',
-    sourcesTitle: 'Official Sources',
-    callNow: 'Call',
-    copy: 'Copy',
-    copied: 'Copied',
-    free: 'Free',
-    enFallback: 'EN fallback',
-  },
-  'si-LK': {
-    verified: 'අවසන් වරට තහවුරු කළේ',
-    unverifiedWarning: 'කෙටුම්පත් තොරතුරු — නිල තහවුරු කිරීම අපේක්ෂිතය.',
-    outdatedWarning: 'දැනුම්දීම: මෙම මාර්ගෝපදේශයේ සමාලෝචන දිනය ඉක්මවා ඇත.',
-    infoOnlyNotice: 'තොරතුරු මාර්ගෝපදේශයක් පමණි · නිල ආයතනය සමඟ ගාස්තු තහවුරු කර ගන්න.',
-    estCost: 'ඇස්තමේන්තු ගාස්තුව',
-    estTime: 'ගතවන කාලය',
-    validity: 'වලංගු කාලය',
-    whoCanApply: 'අයදුම් කළ හැක්කේ කාටද',
-    outcome: 'ඔබට ලැබෙන දේ',
-    requiredDocs: 'අවශ්‍ය ලේඛන ලැයිස්තුව',
-    progressLabel: 'ඔබේ ප්‍රගතිය',
-    stepsTitle: 'පියවරෙන් පියවර උපදෙස්',
-    markDone: 'පියවර අවසන් ලෙස සලකුණු කරන්න',
-    completed: 'සම්පූර්ණයි',
-    openOfficial: 'නිල වෙබ් අඩවියට යන්න',
-    feesTitle: 'නිල ගාස්තු',
-    contactsTitle: 'කාර්යාල සහ උපකාරක අංක',
-    faqTitle: 'නිතර අසන ප්‍රශ්න',
-    relatedTitle: 'අදාළ මාර්ගෝපදේශ',
-    sourcesTitle: 'නිල මූලාශ්‍ර',
-    callNow: 'අමතන්න',
-    copy: 'පිටපත් කරන්න',
-    copied: 'පිටපත් විය',
-    free: 'නොමිලේ',
-    enFallback: 'EN fallback',
-  },
-  'ta-LK': {
-    verified: 'கடைசியாக சரிபார்க்கப்பட்டது',
-    unverifiedWarning: 'வரைவுத் தகவல் — அதிகாரப்பூர்வ உறுதிப்படுத்தல் நிலுவையில் உள்ளது.',
-    outdatedWarning: 'கவனம்: இந்த வழிகாட்டியின் மதிப்பாய்வு தேதி கடந்துவிட்டது.',
-    infoOnlyNotice: 'தகவல் வழிகாட்டி மட்டுமே · அதிகாரப்பூர்வ நிறுவனத்துடன் கட்டணங்களை உறுதிப்படுத்தவும்.',
-    estCost: 'மதிப்பிடப்பட்ட கட்டணம்',
-    estTime: 'செயலாக்க நேரம்',
-    validity: 'செல்லுபடியாகும் காலம்',
-    whoCanApply: 'யார் விண்ணப்பிக்கலாம்',
-    outcome: 'நீங்கள் பெறுவது',
-    requiredDocs: 'தேவையான ஆவணங்கள் பட்டியல்',
-    progressLabel: 'உங்கள் முன்னேற்றம்',
-    stepsTitle: 'படிப்படியான வழிமுறைகள்',
-    markDone: 'முடிந்ததாக குறிக்கவும்',
-    completed: 'முடிந்தது',
-    openOfficial: 'அதிகாரப்பூர்வ தளம்',
-    feesTitle: 'அதிகாரப்பூர்வ கட்டணங்கள்',
-    contactsTitle: 'அலுவலகங்கள் & உதவி எண்கள்',
-    faqTitle: 'அடிக்கடி கேட்கப்படும் கேள்விகள்',
-    relatedTitle: 'தொடர்புடைய வழிகாட்டிகள்',
-    sourcesTitle: 'அதிகாரப்பூர்வ ஆதாரங்கள்',
-    callNow: 'அழைக்க',
-    copy: 'நகலெடு',
-    copied: 'நகலெடுக்கப்பட்டது',
-    free: 'இலவசம்',
-    enFallback: 'EN fallback',
-  },
-};
 
 function ChannelIcon({ channel }: { channel: StepChannel }) {
   const cls = 'h-4 w-4 shrink-0';
@@ -235,7 +126,39 @@ export function CitizenGuideView({
   const [openFaqs, setOpenFaqs] = useState<Record<number, boolean>>({ 0: true });
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const ui = UI_COPY[locale];
+  const uiLang = localeCodeToUiLang(locale);
+  const tCitizen = (key: TranslationKey, vars?: Record<string, string | number>) =>
+    translate(uiLang, key, vars);
+
+  const ui = {
+    verified: tCitizen('citizen.verified'),
+    unverifiedWarning: tCitizen('citizen.unverifiedWarning'),
+    outdatedWarning: tCitizen('citizen.outdatedWarning'),
+    infoOnlyNotice: tCitizen('citizen.infoOnlyNotice'),
+    estCost: tCitizen('citizen.estCost'),
+    estTime: tCitizen('citizen.estTime'),
+    validity: tCitizen('citizen.validity'),
+    whoCanApply: tCitizen('citizen.whoCanApply'),
+    outcome: tCitizen('citizen.outcome'),
+    requiredDocs: tCitizen('citizen.requiredDocs'),
+    whereToGo: tCitizen('citizen.whereToGo'),
+    progressLabel: tCitizen('citizen.progressLabel'),
+    stepsTitle: tCitizen('citizen.stepsTitle'),
+    markDone: tCitizen('citizen.markDone'),
+    completed: tCitizen('citizen.completed'),
+    openOfficial: tCitizen('citizen.officialLink'),
+    feesTitle: tCitizen('citizen.feesTitle'),
+    contactsTitle: tCitizen('citizen.contactsTitle'),
+    faqTitle: tCitizen('citizen.faqTitle'),
+    relatedTitle: tCitizen('citizen.relatedTitle'),
+    sourcesTitle: tCitizen('citizen.sourcesTitle'),
+    callNow: tCitizen('citizen.callNow'),
+    copy: tCitizen('actions.copy'),
+    copied: tCitizen('actions.copied'),
+    free: tCitizen('citizen.free'),
+    enFallback: tCitizen('citizen.enFallback'),
+  };
+
   const enLoc = guide.locales['en-LK'];
   const curLoc = guide.locales[locale];
   const langClass = locale === 'si-LK' ? 'lang-si' : locale === 'ta-LK' ? 'lang-ta' : '';
@@ -328,7 +251,7 @@ export function CitizenGuideView({
     return (
       <div className={`space-y-4 p-4 ${langClass}`} lang={locale}>
         <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-          Citizen Search Result Card Preview
+          {tCitizen('citizen.searchCardHeading')}
         </div>
         <article className="rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -336,12 +259,12 @@ export function CitizenGuideView({
               {guide.category.replace('-', ' ')}
             </span>
             <span className="text-xs text-[var(--color-text-muted)]">
-              {sortedSteps.length} steps
+              {tCitizen('guides.stepsCount', { count: sortedSteps.length })}
             </span>
           </div>
 
           <h3 className="mt-2 text-lg font-bold text-[var(--color-text-primary)]">
-            {titleRes.text || 'Untitled Guide'}
+            {titleRes.text || tCitizen('editor.untitled')}
             <FallbackBadge show={titleRes.isFallback} label={ui.enFallback} />
           </h3>
 
@@ -353,7 +276,7 @@ export function CitizenGuideView({
           )}
 
           <p className="mt-2 line-clamp-3 text-sm text-[var(--color-text-secondary)]">
-            {summaryRes.text || 'Add a concise summary for citizens...'}
+            {summaryRes.text || tCitizen('citizen.summaryPlaceholder')}
             <FallbackBadge show={summaryRes.isFallback} label={ui.enFallback} />
           </p>
 
@@ -376,7 +299,7 @@ export function CitizenGuideView({
             )}
             {guide.lifecycle.last_verified && (
               <span className="ml-auto text-[11px] text-[var(--color-text-muted)]">
-                {ui.verified}: {guide.lifecycle.last_verified}
+                {ui.verified}: {formatStandardDate(guide.lifecycle.last_verified)}
               </span>
             )}
           </div>
@@ -392,23 +315,24 @@ export function CitizenGuideView({
         <div className="brand-header-gradient rounded-b-[24px] px-4 pt-5 pb-6 text-white">
           <div className="flex items-center gap-2.5">
             <BrandLogo size={32} />
-            <div>
-              <div className="text-sm font-bold">Sri Lanka Info Center</div>
-              <div className="text-[11px] text-white/85">Official Service Guides</div>
-            </div>
+            <div className="text-sm font-bold">{tCitizen('app.name')}</div>
           </div>
           <div className="mt-4 flex items-center gap-2 rounded-[12px] bg-white px-3 py-2.5 text-sm text-[var(--color-text-muted)] shadow-sm">
             <Search className="h-4 w-4 text-[var(--color-action-primary)]" strokeWidth={1.8} />
-            <span>Search e.g. NIC, Passport, TIN...</span>
+            <span>{tCitizen('citizen.searchPlaceholder')}</span>
           </div>
         </div>
 
         <div className="space-y-4 p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold capitalize text-[var(--color-text-primary)]">
-              {guide.category.replace('-', ' ')} Services
+              {tCitizen('citizen.categoryServices', {
+                category: guide.category.replace('-', ' '),
+              })}
             </h3>
-            <span className="text-xs font-semibold text-[var(--color-text-link)]">View all</span>
+            <span className="text-xs font-semibold text-[var(--color-text-link)]">
+              {tCitizen('actions.viewAll')}
+            </span>
           </div>
 
           <div className="rounded-[16px] border border-[var(--color-action-primary)] bg-[var(--color-bg-surface)] p-4 shadow-sm">
@@ -418,7 +342,7 @@ export function CitizenGuideView({
                   {guide.type}
                 </span>
                 <h4 className="mt-0.5 text-base font-bold text-[var(--color-text-primary)]">
-                  {titleRes.text || 'Untitled Guide'}
+                  {titleRes.text || tCitizen('editor.untitled')}
                   <FallbackBadge show={titleRes.isFallback} label={ui.enFallback} />
                 </h4>
               </div>
@@ -428,7 +352,7 @@ export function CitizenGuideView({
               {summaryRes.text}
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-[var(--color-text-muted)]">
-              <span>{sortedSteps.length} steps</span>
+              <span>{tCitizen('guides.stepsCount', { count: sortedSteps.length })}</span>
               <span>·</span>
               <span>{totalCostSummary}</span>
               {guide.processing_time && (
@@ -461,9 +385,7 @@ export function CitizenGuideView({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BrandLogo size={28} />
-            <span className="text-xs font-semibold text-white/90">
-              Sri Lanka Information Center
-            </span>
+            <span className="text-xs font-semibold text-white/90">{tCitizen('app.name')}</span>
           </div>
           <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold capitalize">
             {guide.category.replace('-', ' ')}
@@ -471,7 +393,7 @@ export function CitizenGuideView({
         </div>
 
         <h1 className="mt-3 text-xl font-bold leading-snug">
-          {titleRes.text || 'Untitled Citizen Guide'}
+          {titleRes.text || tCitizen('editor.untitled')}
           <FallbackBadge show={titleRes.isFallback} label={ui.enFallback} />
         </h1>
 
@@ -495,7 +417,7 @@ export function CitizenGuideView({
         )}
 
         <p className="mt-2.5 text-sm leading-relaxed text-white/95">
-          {summaryRes.text || 'Summary for citizens will appear here as you type.'}
+          {summaryRes.text || tCitizen('citizen.summaryPlaceholder')}
           <FallbackBadge show={summaryRes.isFallback} label={ui.enFallback} />
         </p>
 
@@ -514,7 +436,7 @@ export function CitizenGuideView({
             <div className="mt-0.5 text-xs font-bold">
               {guide.processing_time
                 ? formatDurationRange(guide.processing_time, locale)
-                : 'Varies'}
+                : tCitizen('citizen.varies')}
             </div>
           </div>
         </div>
@@ -525,7 +447,10 @@ export function CitizenGuideView({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3.5 py-2.5 text-xs">
           <span className="inline-flex items-center gap-1.5 font-medium text-[var(--color-semantic-success)]">
             <ShieldCheck className="h-4 w-4" strokeWidth={1.8} />
-            {ui.verified}: {guide.lifecycle.last_verified || 'Not set'}
+            {ui.verified}:{' '}
+            {guide.lifecycle.last_verified
+              ? formatStandardDate(guide.lifecycle.last_verified)
+              : tCitizen('citizen.notSet')}
           </span>
           {guide.validity && (
             <span className="text-[var(--color-text-secondary)]">
@@ -746,7 +671,7 @@ export function CitizenGuideView({
                       )}
                       {where.text && (
                         <p className="mt-1 text-[11px] font-medium text-[var(--color-text-link)]">
-                          Where to get: {where.text}
+                          {ui.whereToGo}: {where.text}
                         </p>
                       )}
                     </label>
@@ -825,7 +750,7 @@ export function CitizenGuideView({
                         <span>{step.action}</span>
                       </div>
                       <h3 className="mt-0.5 text-base font-bold text-[var(--color-text-primary)]">
-                        {sTitle.text || `Step ${step.order}`}
+                        {sTitle.text || `${tCitizen('citizen.stepLabel')} ${step.order}`}
                         <FallbackBadge show={sTitle.isFallback} label={ui.enFallback} />
                       </h3>
                     </div>
@@ -1147,14 +1072,14 @@ export function CitizenGuideView({
                       }}
                       className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold text-[var(--color-text-primary)] cursor-pointer"
                     >
-                      <span>{faq.q || 'Question'}</span>
+                      <span>{faq.q || tCitizen('editor.question')}</span>
                       <ChevronDown
                         className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
                       />
                     </button>
                     {open && (
                       <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-secondary)]">
-                        {faq.a || 'Answer'}
+                        {faq.a || tCitizen('editor.answer')}
                       </p>
                     )}
                   </div>
@@ -1214,7 +1139,7 @@ export function CitizenGuideView({
                       <span className="truncate">{src.title}</span>
                     </span>
                     <span className="shrink-0 text-[10px] text-[var(--color-text-muted)]">
-                      {src.retrieved_at}
+                      {formatStandardDate(src.retrieved_at)}
                     </span>
                   </a>
                 );

@@ -160,20 +160,20 @@ When `/data` is completely empty on first startup, `server/src/seed.ts` creates 
 
 ## Design System & Theme Tokens
 
-All UI components read CSS variables defined in [`admin dashboard/client/src/styles/theme.css`](./admin%20dashboard/client/src/styles/theme.css), calibrated for **WCAG AA** (`>= 4.5:1` contrast) across **Light (default)**, **Dark**, and **High Contrast (HC)** modes:
+All UI components read CSS variables defined in [`admin dashboard/client/src/styles/theme.css`](./admin%20dashboard/client/src/styles/theme.css), calibrated for **WCAG AA** (`>= 4.5:1` contrast) across **Light (default)** and **Dark** modes:
 
-| Token | Light (Default) | Dark | High Contrast | Usage |
-| --- | --- | --- | --- | --- |
-| `--color-bg-canvas` | `#f4f7fc` | `#0c131f` | `#ffffff` | App & preview canvas |
-| `--color-bg-surface` | `#ffffff` | `#121e37` | `#ffffff` | Cards, panels, inputs |
-| `--color-bg-surface-subtle` | `#eff6ff` | `#1a2842` | `#ebeff8` | Subtle chips & highlights |
-| `--color-bg-header-top` / `bottom` | `#0095f6` → `#0068c4` | `#0045a1` → `#0b1222` | `#0046aa` → `#03449b` | Hero & sidebar brand gradient |
-| `--color-action-primary` | `#005fb8` | `#0394f4` | `#01429f` | Buttons, active tabs, focus |
-| `--color-text-primary` | `#10182f` | `#f4f7fc` | `#000000` | Headings & primary copy |
-| `--color-text-secondary` | `#45566a` | `#cbd5e1` | `#10182f` | Subtitles & helper labels |
-| `--color-semantic-success` | `#117a37` | `#66ebb6` | `#117a37` | Verified & published states |
-| `--color-semantic-warning` | `#b45309` | `#ffb876` | `#7f2f0a` | Missing locales & cautions |
-| `--color-semantic-danger` | `#c81e1e` | `#ffa1ae` | `#c81e1e` | Publish blockers & errors |
+| Token | Light (Default) | Dark | Usage |
+| --- | --- | --- | --- |
+| `--color-bg-canvas` | `#f4f7fc` | `#0c131f` | App & preview canvas |
+| `--color-bg-surface` | `#ffffff` | `#121e37` | Cards, panels, inputs |
+| `--color-bg-surface-subtle` | `#eff6ff` | `#1a2842` | Subtle chips & highlights |
+| `--color-bg-header-top` / `bottom` | `#0095f6` → `#0068c4` | `#0045a1` → `#0b1222` | Hero & sidebar brand gradient |
+| `--color-action-primary` | `#005fb8` | `#0394f4` | Buttons, active tabs, focus |
+| `--color-text-primary` | `#10182f` | `#f4f7fc` | Headings & primary copy |
+| `--color-text-secondary` | `#45566a` | `#cbd5e1` | Subtitles & helper labels |
+| `--color-semantic-success` | `#117a37` | `#66ebb6` | Verified & published states |
+| `--color-semantic-warning` | `#b45309` | `#ffb876` | Missing locales & cautions |
+| `--color-semantic-danger` | `#c81e1e` | `#ffa1ae` | Publish blockers & errors |
 
 - **Typography**: `Plus Jakarta Sans` + `Noto Sans` (Latin), `Yaldevi` + `Noto Sans Sinhala` (Sinhala with `1.71` line-height), `Noto Sans Tamil` (Tamil with `1.71` line-height).
 - **Radii & A11y**: `8px` (`sm`), `12px` (`md`), `16px` (`lg`), `24px` (`xl`), `48px` min tap target (`--size-tap-min`).
@@ -242,7 +242,7 @@ Base URL in dev: `http://localhost:3001` (or `/api` via Vite proxy on `:5173`).
 | `GET /api/media` | List images in `/data/media/` with usage counts |
 | `POST /api/media` | Multipart upload (`file`, max 5 MB, PNG/JPG/WebP magic-byte verified) |
 | `DELETE /api/media/:filename` | Archive unused image to `_trash/` |
-| `GET /api/reports` | Past-due guides, missing translations, stale contacts (>180d), unverified confidence, and orphaned records |
+| `GET /api/reports` | Upload & activity log (`_activity.json`) plus content health metrics |
 
 ---
 

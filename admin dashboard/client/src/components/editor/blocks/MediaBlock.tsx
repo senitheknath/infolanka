@@ -6,7 +6,7 @@ import { INPUT_CLASS, LABEL_CLASS } from '../../common/UiPrimitives';
 import type { BlockEditorProps } from './BlockSharedTypes';
 
 export function MediaBlock({ refId, guide, locale, onChangeGuide }: BlockEditorProps) {
-  const { notify } = useApp();
+  const { notify, t } = useApp();
   const [uploading, setUploading] = useState(false);
   const mediaItem = (guide.media ?? []).find((m) => m.id === refId);
   if (!mediaItem) return null;
@@ -25,12 +25,12 @@ export function MediaBlock({ refId, guide, locale, onChangeGuide }: BlockEditorP
           m.id === refId ? { ...m, asset: uploaded.asset } : m,
         ),
       }));
-      notify({ tone: 'success', title: 'Image uploaded', message: uploaded.filename });
+      notify({ tone: 'success', title: t('msg.imageUploaded'), message: uploaded.filename });
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Upload failed',
-        message: err instanceof Error ? err.message : 'Max 5 MB PNG/JPG/WebP',
+        title: t('msg.uploadFailed'),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setUploading(false);
@@ -49,13 +49,13 @@ export function MediaBlock({ refId, guide, locale, onChangeGuide }: BlockEditorP
           />
         ) : (
           <div className="flex h-24 w-36 items-center justify-center rounded-[10px] border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-[var(--color-text-muted)]">
-            No image
+            {t('media.noImage')}
           </div>
         )}
 
         <label className="inline-flex items-center gap-2 rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-action-primary)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer">
           <ImagePlus className="h-4 w-4" strokeWidth={1.8} />
-          <span>{uploading ? 'Uploading...' : 'Choose PNG / JPG / WebP (max 5 MB)'}</span>
+          <span>{uploading ? t('states.uploading') : t('actions.uploadImage')}</span>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -67,7 +67,7 @@ export function MediaBlock({ refId, guide, locale, onChangeGuide }: BlockEditorP
 
       <div>
         <label className={LABEL_CLASS}>
-          Descriptive Alt Text ({locale}) {!mediaItem.decorative && '*'}
+          {t('fields.altText')} ({locale}) {!mediaItem.decorative && '*'}
         </label>
         <input
           type="text"
@@ -90,11 +90,6 @@ export function MediaBlock({ refId, guide, locale, onChangeGuide }: BlockEditorP
               };
             });
           }}
-          placeholder={
-            mediaItem.decorative
-              ? 'Marked decorative (screen readers skip)'
-              : 'Describe what the screenshot or photo shows...'
-          }
           className={INPUT_CLASS}
         />
       </div>
@@ -113,7 +108,7 @@ export function MediaBlock({ refId, guide, locale, onChangeGuide }: BlockEditorP
             }));
           }}
         />
-        Mark image as decorative (exempt from alt text requirement)
+        {t('fields.decorativeImage')}
       </label>
     </div>
   );

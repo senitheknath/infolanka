@@ -103,6 +103,7 @@ describe('API & Storage integration', () => {
     const reportsRes = await request(app).get('/api/reports');
     expect(reportsRes.status).toBe(200);
     expect(reportsRes.body.unverified_guides.length).toBe(1);
+    expect(reportsRes.body.uploads_activity).toEqual([]);
 
     // Reject spoofed non-image PNG upload
     const badUpload = await request(app)
@@ -114,16 +115,91 @@ describe('API & Storage integration', () => {
     expect(badUpload.status).toBe(400);
     expect(badUpload.body.error).toBe('INVALID_IMAGE_CONTENT');
 
-    // Accept valid 1x1 PNG upload
+    // Accept valid 1x1 PNG upload and verify upload activity report entry
     const validPng = Buffer.from(
       '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000000020001e221bc330000000049454e44ae426082',
       'hex',
     );
-    const okUpload = await request(app).post('/api/media').attach('file', validPng, {
-      filename: 'Sample Photo!!.png',
-      contentType: 'image/png',
-    });
+    const okUpload = await request(app)
+      .post('/api/media')
+      .set('x-actor-name', 'Officer Media')
+      .set('x-actor-role', 'publisher')
+      .attach('file', validPng, {
+        filename: 'Sample Photo!!.png',
+        contentType: 'image/png',
+      });
     expect(okUpload.status).toBe(201);
     expect(okUpload.body.asset).toMatch(/^media\/sample-photo-.*\.png$/);
+
+    const reportsAfter = await request(app).get('/api/reports');
+    expect(reportsAfter.status).toBe(200);
+    expect(reportsAfter.body.uploads_activity).toHaveLength(1);
+    expect(reportsAfter.body.uploads_activity[0]).toMatchObject({
+      action: 'uploaded',
+      entity_type: 'media',
+      title: 'Sample Photo!!.png',
+      uploaded_by: 'Officer Media',
+      role: 'publisher',
+    });
+  });
+
+  it('permanently deletes items when ?permanent=true, unlinks guide references, and logs deleted activity', async () => {
+    const { app, dataDir } = await setupTestApp();
+
+    const docsRes = await request(app).get('/api/documents');
+    const firstDoc = docsRes.body.items[0];
+    expect(firstDoc.used_in_count).toBeGreaterThan(0);
+
+    // Default DELETE still blocks referenced items with 409
+    const blockedDel = await request(app).delete(`/api/documents/${firstDoc.id}`);
+    expect(blockedDel.status).toBe(409);
+
+    // Permanent DELETE removes JSON permanently and unlinks guide references
+    const permDocDel = await request(app)
+      .delete(`/api/documents/${firstDoc.id}?permanent=true`)
+      .set('x-actor-name', 'Officer Clean')
+      .set('x-actor-role', 'admin');
+    expect(permDocDel.status).toBe(200);
+    expect(permDocDel.body.permanently_deleted).toBe(`documents/${firstDoc.id}.json`);
+
+    await expect(
+      fs.access(path.join(dataDir, 'documents', `${firstDoc.id}.json`)),
+    ).rejects.toThrow();
+
+    const trashDocsDir = path.join(dataDir, '_trash', 'documents');
+    const trashDocEntries = await fs.readdir(trashDocsDir).catch(() => []);
+    expect(trashDocEntries).toEqual([]);
+
+    const guideAfterDocDel = await request(app).get('/api/guides/replace-lost-national-id');
+    expect(guideAfterDocDel.status).toBe(200);
+    expect(
+      guideAfterDocDel.body.guide.documents.some(
+        (d: { document_id: string }) => d.document_id === firstDoc.id,
+      ),
+    ).toBe(false);
+
+    // Permanent guide delete removes guide JSON, _versions dir, and index entry
+    const permGuideDel = await request(app)
+      .delete('/api/guides/replace-lost-national-id?permanent=true')
+      .set('x-actor-name', 'Officer Clean')
+      .set('x-actor-role', 'admin');
+    expect(permGuideDel.status).toBe(200);
+    expect(permGuideDel.body.permanently_deleted).toBe('replace-lost-national-id');
+
+    await expect(
+      fs.access(path.join(dataDir, 'guides', 'replace-lost-national-id.json')),
+    ).rejects.toThrow();
+    await expect(
+      fs.access(path.join(dataDir, '_versions', guideAfterDocDel.body.guide.id)),
+    ).rejects.toThrow();
+
+    const guidesAfter = await request(app).get('/api/guides');
+    expect(guidesAfter.body.items).toEqual([]);
+
+    const reportsRes = await request(app).get('/api/reports');
+    const deletedEntries = reportsRes.body.uploads_activity.filter(
+      (entry: { action: string }) => entry.action === 'deleted',
+    );
+    expect(deletedEntries).toHaveLength(2);
   });
 });

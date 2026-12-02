@@ -15,6 +15,7 @@ import { api, type ReportsResponse } from '../api/client';
 import { useApp } from '../contexts/appContextStore';
 import { Badge, Button, Card, StatusBadge } from '../components/common/UiPrimitives';
 import { NewGuideModal } from '../components/guides/NewGuideModal';
+import { formatStandardDate } from '../i18n/translations';
 
 export function DashboardPage() {
   const [guides, setGuides] = useState<GuideIndexItem[]>([]);
@@ -22,7 +23,7 @@ export function DashboardPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [templateOpen, setTemplateOpen] = useState(false);
-  const { notify } = useApp();
+  const { notify, t } = useApp();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -38,8 +39,8 @@ export function DashboardPage() {
         if (!active) return;
         notify({
           tone: 'error',
-          title: 'Failed to load dashboard',
-          message: err instanceof Error ? err.message : 'Unknown error',
+          title: t('msg.loadFailed', { items: t('nav.dashboard').toLowerCase() }),
+          message: err instanceof Error ? err.message : undefined,
         });
       })
       .finally(() => {
@@ -48,7 +49,7 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [notify]);
+  }, [notify, t]);
 
   const publishedCount = guides.filter((g) => g.status === 'published').length;
   const inReviewCount = guides.filter((g) => g.status === 'in_review').length;
@@ -60,16 +61,7 @@ export function DashboardPage() {
       <div className="brand-header-gradient rounded-[16px] p-6 text-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/80">
-              Information-Only Citizen Content Studio
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">
-              Sri Lanka Government Information Center
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-white/90">
-              Create clear, verified, trilingual step-by-step citizen guides stored safely as
-              validated JSON files. No applications are processed here.
-            </p>
+            <h1 className="text-2xl font-bold tracking-tight">{t('app.name')}</h1>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Button
@@ -78,7 +70,7 @@ export function DashboardPage() {
               className="!bg-white !text-[var(--color-action-primary)] !border-0 font-semibold"
             >
               <Sparkles className="h-4 w-4" strokeWidth={1.8} />
-              New from template
+              {t('actions.createGuide')}
             </Button>
             <Button
               variant="secondary"
@@ -86,7 +78,7 @@ export function DashboardPage() {
               className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25"
             >
               <FileText className="h-4 w-4" strokeWidth={1.8} />
-              Browse guides
+              {t('actions.browseGuides')}
             </Button>
           </div>
         </div>
@@ -97,20 +89,23 @@ export function DashboardPage() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-              Total Guides
+              {t('dashboard.totalGuides')}
             </span>
             <FileText className="h-5 w-5 text-[var(--color-action-primary)]" strokeWidth={1.8} />
           </div>
           <div className="mt-2 text-2xl font-bold">{loading ? '—' : guides.length}</div>
           <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-            {publishedCount} published · {draftCount} drafts
+            {t('dashboard.publishedDraftSummary', {
+              published: publishedCount,
+              drafts: draftCount,
+            })}
           </p>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-              Review Queue
+              {t('dashboard.reviewQueue')}
             </span>
             <Clock className="h-5 w-5 text-[var(--color-semantic-info-purple)]" strokeWidth={1.8} />
           </div>
@@ -119,14 +114,14 @@ export function DashboardPage() {
             to="/review-queue"
             className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-text-link)] hover:underline"
           >
-            Open review queue <ArrowRight className="h-3.5 w-3.5" />
+            {t('dashboard.openReviewQueue')} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-              Shared Records
+              {t('dashboard.sharedRecords')}
             </span>
             <CheckCircle2
               className="h-5 w-5 text-[var(--color-semantic-success)]"
@@ -139,15 +134,18 @@ export function DashboardPage() {
               : (counts.contacts ?? 0) + (counts.agencies ?? 0) + (counts.documents ?? 0)}
           </div>
           <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-            {counts.agencies ?? 0} agencies · {counts.contacts ?? 0} contacts ·{' '}
-            {counts.documents ?? 0} docs
+            {t('dashboard.sharedSummary', {
+              agencies: counts.agencies ?? 0,
+              contacts: counts.contacts ?? 0,
+              documents: counts.documents ?? 0,
+            })}
           </p>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-              Attention Needed
+              {t('dashboard.attentionNeeded')}
             </span>
             <AlertTriangle
               className="h-5 w-5 text-[var(--color-semantic-warning)]"
@@ -165,7 +163,7 @@ export function DashboardPage() {
             to="/reports"
             className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-text-link)] hover:underline"
           >
-            View health reports <ArrowRight className="h-3.5 w-3.5" />
+            {t('dashboard.viewReports')} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Card>
       </div>
@@ -174,15 +172,10 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold">Recent Guides</h2>
-              <p className="text-xs text-[var(--color-text-secondary)]">
-                Jump back into editing or preview citizen views
-              </p>
-            </div>
+            <h2 className="text-base font-bold">{t('dashboard.recentGuides')}</h2>
             <Button size="sm" variant="primary" onClick={() => setTemplateOpen(true)}>
               <FilePlus2 className="h-4 w-4" strokeWidth={1.8} />
-              New Guide
+              {t('actions.createGuide')}
             </Button>
           </div>
 
@@ -197,7 +190,7 @@ export function DashboardPage() {
             </div>
           ) : guides.length === 0 ? (
             <p className="py-8 text-center text-sm text-[var(--color-text-muted)]">
-              No guides created yet. Click “New Guide” to begin.
+              {t('empty.noGuides')}
             </p>
           ) : (
             <div className="divide-y divide-[var(--color-border-subtle)]">
@@ -214,7 +207,9 @@ export function DashboardPage() {
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
                       <span className="capitalize">{g.category}</span>
                       <span>·</span>
-                      <span>Updated {g.updated_at.slice(0, 10)}</span>
+                      <span>
+                        {t('fields.lastUpdated')}: {formatStandardDate(g.updated_at)}
+                      </span>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -228,10 +223,7 @@ export function DashboardPage() {
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-base font-bold">Content Health</h2>
-          <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
-            Live checks across guides and contacts
-          </p>
+          <h2 className="text-base font-bold">{t('dashboard.contentHealth')}</h2>
 
           <div className="mt-4 space-y-3">
             <div className="flex items-center justify-between rounded-[12px] bg-[var(--color-bg-surface-subtle)] p-3">
@@ -240,7 +232,7 @@ export function DashboardPage() {
                   className="h-4 w-4 text-[var(--color-action-primary)]"
                   strokeWidth={1.8}
                 />
-                <span className="text-sm font-medium">Missing SI / TA translations</span>
+                <span className="text-sm font-medium">{t('dashboard.missingTranslations')}</span>
               </div>
               <Badge tone={(reports?.missing_translations.length ?? 0) > 0 ? 'warning' : 'success'}>
                 {reports?.missing_translations.length ?? 0}
@@ -250,7 +242,7 @@ export function DashboardPage() {
             <div className="flex items-center justify-between rounded-[12px] bg-[var(--color-bg-surface-subtle)] p-3">
               <div className="flex items-center gap-2.5">
                 <Clock className="h-4 w-4 text-[var(--color-semantic-warning)]" strokeWidth={1.8} />
-                <span className="text-sm font-medium">Past review due</span>
+                <span className="text-sm font-medium">{t('dashboard.pastReviewDue')}</span>
               </div>
               <Badge tone={(reports?.past_review_due.length ?? 0) > 0 ? 'danger' : 'success'}>
                 {reports?.past_review_due.length ?? 0}
@@ -263,7 +255,7 @@ export function DashboardPage() {
                   className="h-4 w-4 text-[var(--color-semantic-danger)]"
                   strokeWidth={1.8}
                 />
-                <span className="text-sm font-medium">Unverified guides</span>
+                <span className="text-sm font-medium">{t('dashboard.unverifiedGuides')}</span>
               </div>
               <Badge tone={(reports?.unverified_guides.length ?? 0) > 0 ? 'warning' : 'success'}>
                 {reports?.unverified_guides.length ?? 0}
@@ -276,7 +268,7 @@ export function DashboardPage() {
               to="/reports"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-link)] hover:underline"
             >
-              Open full audit reports <ArrowRight className="h-3.5 w-3.5" />
+              {t('dashboard.viewReports')} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </Card>

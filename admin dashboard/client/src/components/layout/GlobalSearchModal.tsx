@@ -6,7 +6,7 @@ import { useApp } from '../../contexts/appContextStore';
 import { StatusBadge } from '../common/UiPrimitives';
 
 export function GlobalSearchModal() {
-  const { searchOpen, setSearchOpen } = useApp();
+  const { searchOpen, setSearchOpen, t } = useApp();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResultsResponse['results'] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -72,7 +72,7 @@ export function GlobalSearchModal() {
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-16 px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Global search"
+      aria-label={t('actions.search')}
       onClick={(e) => {
         if (e.target === e.currentTarget) setSearchOpen(false);
       }}
@@ -85,14 +85,14 @@ export function GlobalSearchModal() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search guides, contacts, agencies, documents, Sinhala or Tamil..."
-            aria-label="Search across all collections"
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.placeholder')}
             className="flex-1 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none"
           />
           <button
             type="button"
             onClick={() => setSearchOpen(false)}
-            aria-label="Close global search"
+            aria-label={t('actions.close')}
             className="rounded-lg p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
           >
             <X className="h-4 w-4" strokeWidth={1.8} />
@@ -100,18 +100,24 @@ export function GlobalSearchModal() {
         </div>
 
         <div className="max-h-[65vh] overflow-y-auto p-3">
-          {!query.trim() && (
-            <p className="py-8 text-center text-sm text-[var(--color-text-muted)]">
-              Type to search across guides, phone numbers, offices, documents, and sources.
-            </p>
-          )}
           {loading && (
-            <p className="py-6 text-center text-sm text-[var(--color-text-muted)]">Searching...</p>
+            <p className="py-6 text-center text-sm text-[var(--color-text-muted)]">
+              {t('states.searching')}
+            </p>
           )}
           {!loading && results && totalMatches === 0 && (
-            <p className="py-8 text-center text-sm text-[var(--color-text-muted)]">
-              No matching records found for “{query}”.
-            </p>
+            <div className="py-8 text-center space-y-2">
+              <p className="text-sm text-[var(--color-text-muted)]">
+                {t('states.noResultsFor', { query })}
+              </p>
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="text-xs font-semibold text-[var(--color-text-link)] hover:underline cursor-pointer"
+              >
+                {t('actions.clearFilters')}
+              </button>
+            </div>
           )}
 
           {!loading && results && totalMatches > 0 && (
@@ -119,7 +125,7 @@ export function GlobalSearchModal() {
               {results.guides.length > 0 && (
                 <div>
                   <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    Guides ({results.guides.length})
+                    {t('search.sectionGuides', { count: results.guides.length })}
                   </div>
                   <div className="space-y-1">
                     {results.guides.slice(0, 6).map((g) => (
@@ -148,7 +154,7 @@ export function GlobalSearchModal() {
               {results.contacts.length > 0 && (
                 <div>
                   <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    Contacts ({results.contacts.length})
+                    {t('search.sectionContacts', { count: results.contacts.length })}
                   </div>
                   <div className="space-y-1">
                     {results.contacts.slice(0, 5).map((c) => (
@@ -179,7 +185,7 @@ export function GlobalSearchModal() {
               {results.agencies.length > 0 && (
                 <div>
                   <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    Agencies ({results.agencies.length})
+                    {t('search.sectionAgencies', { count: results.agencies.length })}
                   </div>
                   <div className="space-y-1">
                     {results.agencies.slice(0, 5).map((a) => (
@@ -205,7 +211,7 @@ export function GlobalSearchModal() {
               {results.documents.length > 0 && (
                 <div>
                   <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    Documents ({results.documents.length})
+                    {t('search.sectionDocuments', { count: results.documents.length })}
                   </div>
                   <div className="space-y-1">
                     {results.documents.slice(0, 5).map((d) => (
@@ -231,7 +237,7 @@ export function GlobalSearchModal() {
               {results.sources.length > 0 && (
                 <div>
                   <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    Sources ({results.sources.length})
+                    {t('search.sectionSources', { count: results.sources.length })}
                   </div>
                   <div className="space-y-1">
                     {results.sources.slice(0, 5).map((s) => (

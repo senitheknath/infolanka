@@ -127,8 +127,29 @@ export interface MediaAssetItem {
   used_in_guides: GuideUsage[];
 }
 
+export interface ActivityLogEntry {
+  id: string;
+  action:
+    | 'uploaded'
+    | 'created'
+    | 'updated'
+    | 'approved'
+    | 'published'
+    | 'restored'
+    | 'archived'
+    | 'deleted';
+  entity_type: 'guide' | 'media' | 'contact' | 'agency' | 'document' | 'source';
+  entity_id: string;
+  title: string;
+  detail: string;
+  uploaded_by: string;
+  role: UserRole;
+  timestamp: string;
+}
+
 export interface ReportsResponse {
   generated_at: string;
+  uploads_activity: ActivityLogEntry[];
   past_review_due: Array<{
     id: string;
     slug: string;
@@ -204,10 +225,13 @@ export const api = {
       }),
     }),
 
-  deleteGuide: (slug: string) =>
-    apiFetch<{ ok: boolean; trashed_as: string }>(`/api/guides/${encodeURIComponent(slug)}`, {
-      method: 'DELETE',
-    }),
+  deleteGuide: (slug: string, permanent = false) =>
+    apiFetch<{ ok: boolean; trashed_as?: string; permanently_deleted?: string }>(
+      `/api/guides/${encodeURIComponent(slug)}${permanent ? '?permanent=true' : ''}`,
+      {
+        method: 'DELETE',
+      },
+    ),
 
   approveGuide: (idOrSlug: string) =>
     apiFetch<GuideResponse>(`/api/guides/${encodeURIComponent(idOrSlug)}/approve`, {
@@ -238,8 +262,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(item),
     }),
-  deleteContact: (id: string) =>
-    apiFetch<{ ok: boolean }>(`/api/contacts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  deleteContact: (id: string, permanent = false) =>
+    apiFetch<{ ok: boolean; trashed_as?: string; permanently_deleted?: string }>(
+      `/api/contacts/${encodeURIComponent(id)}${permanent ? '?permanent=true' : ''}`,
+      { method: 'DELETE' },
+    ),
 
   listAgencies: () => apiFetch<{ items: Array<WithUsage<Agency>> }>('/api/agencies'),
   createAgency: (item: Partial<Agency>) =>
@@ -252,8 +279,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(item),
     }),
-  deleteAgency: (id: string) =>
-    apiFetch<{ ok: boolean }>(`/api/agencies/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  deleteAgency: (id: string, permanent = false) =>
+    apiFetch<{ ok: boolean; trashed_as?: string; permanently_deleted?: string }>(
+      `/api/agencies/${encodeURIComponent(id)}${permanent ? '?permanent=true' : ''}`,
+      { method: 'DELETE' },
+    ),
 
   listDocuments: () => apiFetch<{ items: Array<WithUsage<RequiredDocument>> }>('/api/documents'),
   createDocument: (item: Partial<RequiredDocument>) =>
@@ -269,8 +299,11 @@ export const api = {
         body: JSON.stringify(item),
       },
     ),
-  deleteDocument: (id: string) =>
-    apiFetch<{ ok: boolean }>(`/api/documents/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  deleteDocument: (id: string, permanent = false) =>
+    apiFetch<{ ok: boolean; trashed_as?: string; permanently_deleted?: string }>(
+      `/api/documents/${encodeURIComponent(id)}${permanent ? '?permanent=true' : ''}`,
+      { method: 'DELETE' },
+    ),
 
   listSources: () => apiFetch<{ items: Array<WithUsage<SourceRef>> }>('/api/sources'),
   createSource: (item: Partial<SourceRef>) =>
@@ -283,8 +316,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(item),
     }),
-  deleteSource: (id: string) =>
-    apiFetch<{ ok: boolean }>(`/api/sources/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  deleteSource: (id: string, permanent = false) =>
+    apiFetch<{ ok: boolean; trashed_as?: string; permanently_deleted?: string }>(
+      `/api/sources/${encodeURIComponent(id)}${permanent ? '?permanent=true' : ''}`,
+      { method: 'DELETE' },
+    ),
 
   listMedia: () => apiFetch<{ items: MediaAssetItem[] }>('/api/media'),
   uploadMedia: (file: File) => {
@@ -301,10 +337,13 @@ export const api = {
       body: formData,
     });
   },
-  deleteMedia: (filename: string) =>
-    apiFetch<{ ok: boolean }>(`/api/media/${encodeURIComponent(filename)}`, {
-      method: 'DELETE',
-    }),
+  deleteMedia: (filename: string, permanent = false) =>
+    apiFetch<{ ok: boolean; trashed_as?: string; permanently_deleted?: string }>(
+      `/api/media/${encodeURIComponent(filename)}${permanent ? '?permanent=true' : ''}`,
+      {
+        method: 'DELETE',
+      },
+    ),
 
   search: (q: string) => apiFetch<SearchResultsResponse>(`/api/search?q=${encodeURIComponent(q)}`),
   reports: () => apiFetch<ReportsResponse>('/api/reports'),

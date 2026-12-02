@@ -27,7 +27,7 @@ export function StepBlock({
   guides,
   onRefreshCollections,
 }: BlockEditorProps) {
-  const { notify } = useApp();
+  const { notify, t } = useApp();
   const step = guide.steps.find((s) => s.id === refId);
   const [costDraft, setCostDraft] = useState(step?.cost ? step.cost.amount : '');
   const [durationDraft, setDurationDraft] = useState(
@@ -85,8 +85,7 @@ export function StepBlock({
     if (!parsed) {
       notify({
         tone: 'warning',
-        title: 'Invalid step cost',
-        message: 'Enter a number like "1,000" or "Free".',
+        title: t('msg.invalidAmount'),
       });
       return;
     }
@@ -104,8 +103,7 @@ export function StepBlock({
     if (!parsed) {
       notify({
         tone: 'warning',
-        title: 'Could not understand duration',
-        message: 'Try formats like "10 to 30 minutes", "2 hours", or "3 to 14 days".',
+        title: t('msg.invalidDuration'),
       });
       return;
     }
@@ -123,12 +121,12 @@ export function StepBlock({
         ...s,
         media: [...s.media, { asset: uploaded.asset, decorative: false, alt: { 'en-LK': '' } }],
       }));
-      notify({ tone: 'success', title: 'Image uploaded', message: uploaded.filename });
+      notify({ tone: 'success', title: t('msg.imageUploaded'), message: uploaded.filename });
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Image upload failed',
-        message: err instanceof Error ? err.message : 'Max 5 MB PNG/JPG/WebP',
+        title: t('msg.uploadFailed'),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setUploading(false);
@@ -140,7 +138,7 @@ export function StepBlock({
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label className={LABEL_CLASS}>Action</label>
+          <label className={LABEL_CLASS}>{t('fields.action')}</label>
           <select
             value={step.action}
             onChange={(e) =>
@@ -157,7 +155,7 @@ export function StepBlock({
         </div>
 
         <div>
-          <label className={LABEL_CLASS}>Channel</label>
+          <label className={LABEL_CLASS}>{t('fields.channel')}</label>
           <select
             value={step.channel}
             onChange={(e) =>
@@ -174,14 +172,13 @@ export function StepBlock({
         </div>
 
         <div>
-          <label className={LABEL_CLASS}>Applies when (optional)</label>
+          <label className={LABEL_CLASS}>{t('fields.appliesWhen')}</label>
           <input
             type="text"
             value={step.applies_when ?? ''}
             onChange={(e) =>
               updateStepField((s) => ({ ...s, applies_when: e.target.value || null }))
             }
-            placeholder="e.g. If applying online"
             className={INPUT_CLASS}
           />
         </div>
@@ -189,7 +186,7 @@ export function StepBlock({
 
       <div>
         <label className={LABEL_CLASS}>
-          Step {step.order} Title ({locale})
+          {t('editor.stepHeading', { order: step.order })} ({locale})
           {locale !== 'en-LK' && enFallback?.title && !locContent.title && (
             <span className="ml-2 font-normal text-[var(--color-text-muted)]">
               EN: {enFallback.title}
@@ -201,7 +198,6 @@ export function StepBlock({
           lang={langAttr}
           value={locContent.title}
           onChange={(e) => updateLocaleStep({ title: e.target.value })}
-          placeholder="e.g. Submit the application form online"
           className={`${INPUT_CLASS} ${
             locale === 'si-LK' ? 'lang-si' : locale === 'ta-LK' ? 'lang-ta' : ''
           }`}
@@ -209,19 +205,21 @@ export function StepBlock({
       </div>
 
       <div>
-        <label className={LABEL_CLASS}>Instructions ({locale})</label>
+        <label className={LABEL_CLASS}>
+          {t('editor.stepInstructions')} ({locale})
+        </label>
         <RichTextField
           value={locContent.body}
           onChange={(md) => updateLocaleStep({ body: md })}
           lang={langAttr}
-          ariaLabel={`Step ${step.order} instructions`}
-          placeholder="Describe clearly what the citizen needs to do..."
+          ariaLabel={`${t('citizen.stepLabel')} ${step.order} ${t('editor.stepInstructions')}`}
+          placeholder={t('editor.richPlaceholder')}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label className={LABEL_CLASS}>Official Link URL (optional)</label>
+          <label className={LABEL_CLASS}>{t('fields.officialLink')}</label>
           <input
             type="url"
             value={step.link?.url ?? ''}
@@ -232,31 +230,31 @@ export function StepBlock({
                 link: url.trim() ? { url: url.trim(), kind: s.link?.kind ?? 'official' } : null,
               }));
             }}
-            placeholder="https://..."
+            placeholder="https://gov.lk"
             className={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label className={LABEL_CLASS}>Step Fee (LKR)</label>
+          <label className={LABEL_CLASS}>{t('fields.fee')} (LKR)</label>
           <input
             type="text"
             value={costDraft}
             onChange={(e) => setCostDraft(e.target.value)}
             onBlur={handleCostBlur}
-            placeholder='e.g. "1,000" or "Free"'
+            placeholder="1,000"
             className={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label className={LABEL_CLASS}>Time Needed</label>
+          <label className={LABEL_CLASS}>{t('fields.duration')}</label>
           <input
             type="text"
             value={durationDraft}
             onChange={(e) => setDurationDraft(e.target.value)}
             onBlur={handleDurationBlur}
-            placeholder='e.g. "10 to 30 minutes"'
+            placeholder="10–30 min"
             className={INPUT_CLASS}
           />
         </div>
@@ -265,7 +263,7 @@ export function StepBlock({
       {/* Step Contacts */}
       <SearchOrCreatePicker
         kind="contacts"
-        label="Step Contacts / Office"
+        label={t('citizen.contactsTitle')}
         selectedIds={step.contact_ids}
         onAdd={(id) =>
           updateStepField((s) => ({
@@ -290,13 +288,15 @@ export function StepBlock({
       {/* Step Warnings */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className={LABEL_CLASS}>Step Warnings / Cautions ({locale})</label>
+          <label className={LABEL_CLASS}>
+            {t('editor.stepWarnings')} ({locale})
+          </label>
           <button
             type="button"
             onClick={() => updateLocaleStep({ warnings: [...locContent.warnings, ''] })}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-text-link)] hover:underline cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5" /> Add warning
+            <Plus className="h-3.5 w-3.5" /> {t('actions.addWarning')}
           </button>
         </div>
         {locContent.warnings.map((w, idx) => (
@@ -310,12 +310,11 @@ export function StepBlock({
                 next[idx] = e.target.value;
                 updateLocaleStep({ warnings: next });
               }}
-              placeholder="e.g. Avoid unofficial intermediaries..."
               className={INPUT_CLASS}
             />
             <button
               type="button"
-              aria-label="Remove step warning"
+              aria-label={t('actions.remove')}
               onClick={() =>
                 updateLocaleStep({
                   warnings: locContent.warnings.filter((_, j) => j !== idx),
@@ -332,10 +331,10 @@ export function StepBlock({
       {/* Step Media */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className={LABEL_CLASS}>Step Images</span>
+          <span className={LABEL_CLASS}>{t('editor.stepImages')}</span>
           <label className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--color-action-primary)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer">
             <ImagePlus className="h-3.5 w-3.5" />
-            <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
+            <span>{uploading ? t('states.uploading') : t('actions.uploadImage')}</span>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -371,11 +370,7 @@ export function StepBlock({
                       ),
                     }));
                   }}
-                  placeholder={
-                    m.decorative
-                      ? 'Marked decorative (no alt text needed)'
-                      : `Alt text (${locale}) *`
-                  }
+                  placeholder={t('fields.altText')}
                   className={INPUT_CLASS}
                 />
                 <label className="inline-flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)] cursor-pointer">
@@ -392,12 +387,12 @@ export function StepBlock({
                       }));
                     }}
                   />
-                  Decorative image (no alt text required)
+                  {t('fields.decorativeImage')}
                 </label>
               </div>
               <button
                 type="button"
-                aria-label="Remove image"
+                aria-label={t('actions.remove')}
                 onClick={() =>
                   updateStepField((s) => ({
                     ...s,

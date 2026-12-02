@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import type { GuideUsage } from '../../api/client';
+import { useApp } from '../../contexts/appContextStore';
 import { Badge, Modal, StatusBadge } from './UiPrimitives';
 
 export function UsageBadgeButton({
@@ -14,29 +15,24 @@ export function UsageBadgeButton({
   usedInGuides: GuideUsage[];
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useApp();
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="cursor-pointer"
-        title="View which guides use this item"
-      >
+      <button type="button" onClick={() => setOpen(true)} className="cursor-pointer">
         <Badge tone={usedInCount > 0 ? 'primary' : 'neutral'}>
-          Used in {usedInCount} guide{usedInCount === 1 ? '' : 's'}
+          {usedInCount === 1 ? t('usage.badgeSingle') : t('usage.badge', { count: usedInCount })}
         </Badge>
       </button>
 
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={`Usage for "${itemName}"`}
-        subtitle="Editing this shared item updates all listed guides automatically."
+        title={t('usage.modalTitle', { item: itemName })}
       >
         {usedInGuides.length === 0 ? (
           <p className="py-6 text-center text-sm text-[var(--color-text-muted)]">
-            Not attached to any guide yet. Safe to delete (moves to _trash).
+            {t('usage.empty')}
           </p>
         ) : (
           <div className="space-y-2">

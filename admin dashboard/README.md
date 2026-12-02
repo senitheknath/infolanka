@@ -45,7 +45,7 @@ infolanka/
 │   │   │   │   │   └── blocks/      # Modular block editors + BLOCK_COMPONENT_MAP registry
 │   │   │   │   ├── guides/          # Template-driven guide creation modal
 │   │   │   │   └── layout/          # Sidebar navigation & Ctrl+K global search modal
-│   │   │   ├── contexts/            # Actor role simulator, theme switcher (L/D/HC), toasts
+│   │   │   ├── contexts/            # Actor role simulator, theme switcher (Light/Dark), toasts
 │   │   │   ├── pages/               # Dashboard, Guides, Editor, Contacts, Agencies, Docs, Sources, Media, Review Queue, Reports, Settings
 │   │   │   ├── styles/theme.css     # WCAG AA calibrated CSS variables & Tailwind v4 tokens
 │   │   │   └── utils/               # Safe Markdown <-> TipTap codec & renderer

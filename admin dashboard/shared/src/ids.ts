@@ -12,6 +12,7 @@ export const ID_PREFIXES = {
   media: 'med_',
   faq: 'faq_',
   comment: 'cmt_',
+  activity: 'act_',
 } as const;
 
 export type IdPrefixKey = keyof typeof ID_PREFIXES;

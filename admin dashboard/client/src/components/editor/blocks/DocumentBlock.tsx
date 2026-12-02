@@ -1,4 +1,5 @@
 import { DocumentRequirementSchema, type DocumentRequirement } from '@shared/index';
+import { useApp } from '../../../contexts/appContextStore';
 import { INPUT_CLASS, LABEL_CLASS } from '../../common/UiPrimitives';
 import { SearchOrCreatePicker } from '../SearchOrCreatePicker';
 import type { BlockEditorProps } from './BlockSharedTypes';
@@ -14,6 +15,7 @@ export function DocumentBlock({
   guides,
   onRefreshCollections,
 }: BlockEditorProps) {
+  const { t } = useApp();
   const docEntry = guide.documents.find((d) => d.document_id === refId);
   if (!docEntry) return null;
 
@@ -23,7 +25,7 @@ export function DocumentBlock({
     <div className="space-y-3">
       <SearchOrCreatePicker
         kind="documents"
-        label="Required Document"
+        label={t('citizen.requiredDocs')}
         singleSelect
         selectedIds={isPlaceholder ? [] : [docEntry.document_id]}
         onAdd={(newDocId) => {
@@ -64,7 +66,7 @@ export function DocumentBlock({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className={LABEL_CLASS}>Requirement Level</label>
+          <label className={LABEL_CLASS}>{t('fields.requirementLevel')}</label>
           <select
             value={docEntry.requirement}
             onChange={(e) => {
@@ -86,7 +88,7 @@ export function DocumentBlock({
           </select>
         </div>
         <div>
-          <label className={LABEL_CLASS}>Note Key (optional)</label>
+          <label className={LABEL_CLASS}>{t('fields.noteKey')}</label>
           <input
             type="text"
             value={docEntry.note_key ?? ''}
@@ -98,7 +100,7 @@ export function DocumentBlock({
                 ),
               }))
             }
-            placeholder="e.g. if_damaged_only"
+            placeholder="if_damaged_only"
             className={INPUT_CLASS}
           />
         </div>

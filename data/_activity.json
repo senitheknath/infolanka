@@ -1,0 +1,68 @@
+[
+  {
+    "id": "act_01m8v2pfbchnm7s04pp3cjmbtf",
+    "action": "deleted",
+    "entity_type": "document",
+    "entity_id": "doc_01m8v2ntvs86p0w42dnpdmczcw",
+    "title": "Temp UI Check Doc",
+    "detail": "documents/doc_01m8v2ntvs86p0w42dnpdmczcw.json permanently deleted",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T09:52:13.164Z"
+  },
+  {
+    "id": "act_01m8v2ntwj2799bsmjr15zy2dk",
+    "action": "created",
+    "entity_type": "document",
+    "entity_id": "doc_01m8v2ntvs86p0w42dnpdmczcw",
+    "title": "Temp UI Check Doc",
+    "detail": "documents/doc_01m8v2ntvs86p0w42dnpdmczcw.json",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T09:51:52.210Z"
+  },
+  {
+    "id": "act_01m8tvs1wwnxp5npxax04w094g",
+    "action": "deleted",
+    "entity_type": "document",
+    "entity_id": "doc_01m8tvrmvrt1gr89f8bz3myh72",
+    "title": "Temp Delete Check Doc",
+    "detail": "documents/doc_01m8tvrmvrt1gr89f8bz3myh72.json permanently deleted",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T07:51:17.660Z"
+  },
+  {
+    "id": "act_01m8tvrmw4phxxwvj13barvwfr",
+    "action": "created",
+    "entity_type": "document",
+    "entity_id": "doc_01m8tvrmvrt1gr89f8bz3myh72",
+    "title": "Temp Delete Check Doc",
+    "detail": "documents/doc_01m8tvrmvrt1gr89f8bz3myh72.json",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T07:51:04.324Z"
+  },
+  {
+    "id": "act_01m8tvq0yq78pef1xf1ns6b0hn",
+    "action": "updated",
+    "entity_type": "contact",
+    "entity_id": "ct_01m8tj5f7j2ctnn674kq52k27r",
+    "title": "[SAMPLE] Main Identity Office Counter (Placeholder)",
+    "detail": "contacts/ct_01m8tj5f7j2ctnn674kq52k27r.json",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T07:50:11.159Z"
+  },
+  {
+    "id": "act_01m8ttzrzgp3bj1j2etz4m9vn0",
+    "action": "archived",
+    "entity_type": "source",
+    "entity_id": "src_01m8tj5f7jbjpb7w752g7kc1kc",
+    "title": "[SAMPLE] Placeholder NIC Replacement Information Circular",
+    "detail": "sources--src_01m8tj5f7jbjpb7w752g7kc1kc--2026-12-02T07-37-29-327Z.json",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T07:37:29.328Z"
+  }
+]

@@ -12,6 +12,7 @@ import { useApp } from '../contexts/appContextStore';
 import {
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -19,6 +20,7 @@ import {
   StatusBadge,
 } from '../components/common/UiPrimitives';
 import { UsageBadgeButton } from '../components/common/UsageModalButton';
+import { formatStandardDate } from '../i18n/translations';
 
 export function SourcesPage() {
   const [sources, setSources] = useState<Array<WithUsage<SourceRef>>>([]);
@@ -26,12 +28,14 @@ export function SourcesPage() {
   const [query, setQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<WithUsage<SourceRef> | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<WithUsage<SourceRef> | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [type, setType] = useState<SourceType>('official_portal');
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('https://');
   const [retrievedAt, setRetrievedAt] = useState(new Date().toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
-  const { notify } = useApp();
+  const { notify, t } = useApp();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,13 +45,13 @@ export function SourcesPage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Failed to load sources',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.loadFailed', { items: t('nav.sources').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     load();
@@ -85,14 +89,14 @@ export function SourcesPage() {
       };
       if (editing) await api.updateSource(editing.id, payload);
       else await api.createSource(payload);
-      notify({ tone: 'success', title: editing ? 'Source updated' : 'Source added' });
+      notify({ tone: 'success', title: t('msg.sourceSaved') });
       setDrawerOpen(false);
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Save failed',
-        message: err instanceof Error ? err.message : 'Check URL and fields',
+        title: t('msg.saveFailed', { item: t('fields.source').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setSaving(false);
@@ -100,26 +104,35 @@ export function SourcesPage() {
   };
 
   const toggleArchive = async (s: WithUsage<SourceRef>) => {
+    const nextArchived = s.status !== 'archived';
     await api.updateSource(s.id, {
       ...s,
-      status: s.status === 'archived' ? 'active' : 'archived',
+      status: nextArchived ? 'archived' : 'active',
+    });
+    notify({
+      tone: 'success',
+      title: nextArchived ? t('msg.sourceArchived') : t('msg.sourceRestored'),
     });
     load();
   };
 
-  const handleDelete = async (s: WithUsage<SourceRef>) => {
-    if (s.used_in_count > 0) {
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await api.deleteSource(pendingDelete.id, true);
+      notify({ tone: 'success', title: t('msg.sourceDeleted') });
+      setPendingDelete(null);
+      load();
+    } catch (err) {
       notify({
-        tone: 'warning',
-        title: 'Cannot delete source in use',
-        message: `Used in ${s.used_in_count} guide(s). Archive instead.`,
+        tone: 'error',
+        title: t('msg.deleteFailed', { item: pendingDelete.title }),
+        message: err instanceof Error ? err.message : undefined,
       });
-      return;
+    } finally {
+      setDeleting(false);
     }
-    if (!window.confirm(`Move "${s.title}" to _trash?`)) return;
-    await api.deleteSource(s.id);
-    notify({ tone: 'success', title: 'Source moved to _trash' });
-    load();
   };
 
   const filtered = useMemo(() => {
@@ -130,15 +143,10 @@ export function SourcesPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Official Sources</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            Gazettes, official government portals, circulars, and forms backing citizen guides.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold">{t('nav.sources')}</h1>
         <Button variant="primary" onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          New Source
+          {t('actions.addSource')}
         </Button>
       </div>
 
@@ -149,23 +157,31 @@ export function SourcesPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search source titles or URLs..."
+            placeholder={t('sources.filterPlaceholder')}
+            aria-label={t('sources.filterPlaceholder')}
             className={`${INPUT_CLASS} pl-9`}
           />
         </div>
       </Card>
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-[12px] bg-[var(--color-bg-surface)]" />
+        <div className="py-8 text-sm text-[var(--color-text-muted)]">
+          {t('states.loadingSources')}
+        </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Link2 className="h-6 w-6" />}
-          title="No sources found"
-          description="Add official source references so guides pass publishing checks."
+          title={query.trim() ? t('states.noResultsFor', { query }) : t('empty.noSources')}
           action={
-            <Button variant="primary" onClick={openCreate}>
-              Add Source
-            </Button>
+            query.trim() ? (
+              <Button variant="secondary" onClick={() => setQuery('')}>
+                {t('actions.clearFilters')}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={openCreate}>
+                {t('actions.addSource')}
+              </Button>
+            )
           }
         />
       ) : (
@@ -196,23 +212,29 @@ export function SourcesPage() {
                       <ExternalLink className="h-3 w-3" />
                     </a>
                     <span>·</span>
-                    <span>Retrieved {s.retrieved_at}</span>
+                    <span>
+                      {t('fields.lastVerified')}: {formatStandardDate(s.retrieved_at)}
+                    </span>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                   <Button size="sm" variant="secondary" onClick={() => openEdit(s)}>
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit
+                    {t('actions.edit')}
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => toggleArchive(s)}>
+                  <Button size="sm" variant="ghost" onClick={() => void toggleArchive(s)}>
                     <Archive className="h-3.5 w-3.5" />
-                    {s.status === 'archived' ? 'Restore' : 'Archive'}
+                    {s.status === 'archived' ? t('actions.restore') : t('actions.archive')}
                   </Button>
-                  {s.used_in_count === 0 && (
-                    <Button size="sm" variant="ghost" onClick={() => handleDelete(s)}>
-                      <Trash2 className="h-3.5 w-3.5 text-[var(--color-semantic-danger)]" />
-                    </Button>
-                  )}
+                  <Button
+                    size="sm"
+                    variant="danger-ghost"
+                    aria-label={`${t('actions.delete')} ${s.title}`}
+                    onClick={() => setPendingDelete(s)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t('actions.delete')}
+                  </Button>
                 </div>
               </div>
             </Card>
@@ -223,25 +245,25 @@ export function SourcesPage() {
       <SideDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={editing ? 'Edit Source' : 'Add Official Source'}
+        title={editing ? t('sources.editTitle') : t('sources.createTitle')}
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className={LABEL_CLASS}>Source Type</label>
+            <label className={LABEL_CLASS}>{t('fields.type')}</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as SourceType)}
               className={INPUT_CLASS}
             >
-              {SourceTypeSchema.options.map((t) => (
-                <option key={t} value={t}>
-                  {t.replace('_', ' ')}
+              {SourceTypeSchema.options.map((tp) => (
+                <option key={tp} value={tp}>
+                  {tp.replace('_', ' ')}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className={LABEL_CLASS}>Title *</label>
+            <label className={LABEL_CLASS}>{t('fields.title')} *</label>
             <input
               required
               value={title}
@@ -250,7 +272,7 @@ export function SourcesPage() {
             />
           </div>
           <div>
-            <label className={LABEL_CLASS}>URL *</label>
+            <label className={LABEL_CLASS}>{t('fields.link')} *</label>
             <input
               required
               type="url"
@@ -260,7 +282,7 @@ export function SourcesPage() {
             />
           </div>
           <div>
-            <label className={LABEL_CLASS}>Retrieved Date *</label>
+            <label className={LABEL_CLASS}>{t('fields.lastVerified')} *</label>
             <input
               required
               type="date"
@@ -271,14 +293,28 @@ export function SourcesPage() {
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
+              {t('actions.cancel')}
             </Button>
             <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Source'}
+              {saving ? t('states.saving') : t('actions.saveSource')}
             </Button>
           </div>
         </form>
       </SideDrawer>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t('confirm.deleteTitle', { item: pendingDelete?.title ?? '' })}
+        body={
+          pendingDelete && pendingDelete.used_in_count > 0
+            ? t('confirm.deleteInUseBody', { count: pendingDelete.used_in_count })
+            : t('confirm.deleteBody')
+        }
+        confirmLabel={t('actions.delete')}
+        busy={deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

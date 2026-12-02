@@ -6,6 +6,7 @@ import { useApp } from '../contexts/appContextStore';
 import {
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -20,6 +21,8 @@ export function AgenciesPage() {
   const [query, setQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<WithUsage<Agency> | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<WithUsage<Agency> | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [nameEn, setNameEn] = useState('');
   const [nameSi, setNameSi] = useState('');
   const [nameTa, setNameTa] = useState('');
@@ -27,7 +30,7 @@ export function AgenciesPage() {
   const [hotline, setHotline] = useState('');
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
-  const { notify } = useApp();
+  const { notify, t } = useApp();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,13 +40,13 @@ export function AgenciesPage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Failed to load agencies',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.loadFailed', { items: t('nav.agencies').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     load();
@@ -85,14 +88,14 @@ export function AgenciesPage() {
       };
       if (editing) await api.updateAgency(editing.id, payload);
       else await api.createAgency(payload);
-      notify({ tone: 'success', title: editing ? 'Agency updated' : 'Agency created' });
+      notify({ tone: 'success', title: t('msg.agencySaved') });
       setDrawerOpen(false);
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Save failed',
-        message: err instanceof Error ? err.message : 'Check fields',
+        title: t('msg.saveFailed', { item: t('fields.agency').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setSaving(false);
@@ -100,41 +103,42 @@ export function AgenciesPage() {
   };
 
   const toggleArchive = async (a: WithUsage<Agency>) => {
+    const nextArchived = a.status !== 'archived';
     try {
       await api.updateAgency(a.id, {
         ...a,
-        status: a.status === 'archived' ? 'active' : 'archived',
+        status: nextArchived ? 'archived' : 'active',
+      });
+      notify({
+        tone: 'success',
+        title: nextArchived ? t('msg.agencyArchived') : t('msg.agencyRestored'),
       });
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Update failed',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.updateFailed', { item: t('fields.agency').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     }
   };
 
-  const handleDelete = async (a: WithUsage<Agency>) => {
-    if (a.used_in_count > 0) {
-      notify({
-        tone: 'warning',
-        title: 'Cannot delete agency in use',
-        message: `Used in ${a.used_in_count} guide(s). Archive instead.`,
-      });
-      return;
-    }
-    if (!window.confirm(`Move "${a.name.en}" to _trash?`)) return;
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await api.deleteAgency(a.id);
-      notify({ tone: 'success', title: 'Agency moved to _trash' });
+      await api.deleteAgency(pendingDelete.id, true);
+      notify({ tone: 'success', title: t('msg.agencyDeleted') });
+      setPendingDelete(null);
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Delete failed',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.deleteFailed', { item: pendingDelete.name.en }),
+        message: err instanceof Error ? err.message : undefined,
       });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -148,15 +152,10 @@ export function AgenciesPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Agencies</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            Sri Lankan ministries, departments, and public bodies referenced by guides.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold">{t('nav.agencies')}</h1>
         <Button variant="primary" onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          New Agency
+          {t('actions.addAgency')}
         </Button>
       </div>
 
@@ -167,23 +166,31 @@ export function AgenciesPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search agencies in English, Sinhala, or Tamil..."
+            placeholder={t('agencies.filterPlaceholder')}
+            aria-label={t('agencies.filterPlaceholder')}
             className={`${INPUT_CLASS} pl-9`}
           />
         </div>
       </Card>
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-[12px] bg-[var(--color-bg-surface)]" />
+        <div className="py-8 text-sm text-[var(--color-text-muted)]">
+          {t('states.loadingAgencies')}
+        </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Building2 className="h-6 w-6" />}
-          title="No agencies found"
-          description="Create an agency record to attach to guides and contacts."
+          title={query.trim() ? t('states.noResultsFor', { query }) : t('empty.noAgencies')}
           action={
-            <Button variant="primary" onClick={openCreate}>
-              Add Agency
-            </Button>
+            query.trim() ? (
+              <Button variant="secondary" onClick={() => setQuery('')}>
+                {t('actions.clearFilters')}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={openCreate}>
+                {t('actions.addAgency')}
+              </Button>
+            )
           }
         />
       ) : (
@@ -209,25 +216,33 @@ export function AgenciesPage() {
                   )}
                   <div className="flex flex-wrap gap-3 text-xs text-[var(--color-text-muted)]">
                     {a.website && <span>{a.website}</span>}
-                    {a.hotline && <span>Hotline: {a.hotline}</span>}
+                    {a.hotline && (
+                      <span>
+                        {t('fields.phone')}: {a.hotline}
+                      </span>
+                    )}
                     {a.email && <span>{a.email}</span>}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                   <Button size="sm" variant="secondary" onClick={() => openEdit(a)}>
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit
+                    {t('actions.edit')}
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => toggleArchive(a)}>
+                  <Button size="sm" variant="ghost" onClick={() => void toggleArchive(a)}>
                     <Archive className="h-3.5 w-3.5" />
-                    {a.status === 'archived' ? 'Restore' : 'Archive'}
+                    {a.status === 'archived' ? t('actions.restore') : t('actions.archive')}
                   </Button>
-                  {a.used_in_count === 0 && (
-                    <Button size="sm" variant="ghost" onClick={() => handleDelete(a)}>
-                      <Trash2 className="h-3.5 w-3.5 text-[var(--color-semantic-danger)]" />
-                    </Button>
-                  )}
+                  <Button
+                    size="sm"
+                    variant="danger-ghost"
+                    aria-label={`${t('actions.delete')} ${a.name.en}`}
+                    onClick={() => setPendingDelete(a)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t('actions.delete')}
+                  </Button>
                 </div>
               </div>
             </Card>
@@ -238,11 +253,11 @@ export function AgenciesPage() {
       <SideDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={editing ? 'Edit Agency' : 'New Agency'}
+        title={editing ? t('agencies.editTitle') : t('agencies.createTitle')}
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className={LABEL_CLASS}>Agency Name (English) *</label>
+            <label className={LABEL_CLASS}>{t('fields.nameEn')} *</label>
             <input
               required
               value={nameEn}
@@ -251,7 +266,7 @@ export function AgenciesPage() {
             />
           </div>
           <div>
-            <label className={LABEL_CLASS}>Name (සිංහල)</label>
+            <label className={LABEL_CLASS}>{t('fields.nameSi')}</label>
             <input
               value={nameSi}
               onChange={(e) => setNameSi(e.target.value)}
@@ -259,7 +274,7 @@ export function AgenciesPage() {
             />
           </div>
           <div>
-            <label className={LABEL_CLASS}>Name (தமிழ்)</label>
+            <label className={LABEL_CLASS}>{t('fields.nameTa')}</label>
             <input
               value={nameTa}
               onChange={(e) => setNameTa(e.target.value)}
@@ -267,18 +282,18 @@ export function AgenciesPage() {
             />
           </div>
           <div>
-            <label className={LABEL_CLASS}>Official Website</label>
+            <label className={LABEL_CLASS}>{t('fields.officialLink')}</label>
             <input
               type="url"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
-              placeholder="https://..."
+              placeholder="https://gov.lk"
               className={INPUT_CLASS}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Hotline</label>
+              <label className={LABEL_CLASS}>{t('fields.phone')}</label>
               <input
                 value={hotline}
                 onChange={(e) => setHotline(e.target.value)}
@@ -287,7 +302,7 @@ export function AgenciesPage() {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Email</label>
+              <label className={LABEL_CLASS}>{t('fields.email')}</label>
               <input
                 type="email"
                 value={email}
@@ -298,14 +313,28 @@ export function AgenciesPage() {
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
+              {t('actions.cancel')}
             </Button>
             <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Agency'}
+              {saving ? t('states.saving') : t('actions.saveAgency')}
             </Button>
           </div>
         </form>
       </SideDrawer>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t('confirm.deleteTitle', { item: pendingDelete?.name.en ?? '' })}
+        body={
+          pendingDelete && pendingDelete.used_in_count > 0
+            ? t('confirm.deleteInUseBody', { count: pendingDelete.used_in_count })
+            : t('confirm.deleteBody')
+        }
+        confirmLabel={t('actions.delete')}
+        busy={deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

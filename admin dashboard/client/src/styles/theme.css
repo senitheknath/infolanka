@@ -69,35 +69,6 @@
   color-scheme: dark;
 }
 
-[data-theme='high-contrast'] {
-  --color-bg-canvas: #ffffff;
-  --color-bg-surface: #ffffff;
-  --color-bg-surface-subtle: #ebeff8;
-  --color-bg-header-top: #0046aa;
-  --color-bg-header-bottom: #03449b;
-
-  --color-action-primary: #01429f;
-  --color-action-primary-hover: #003178;
-  --color-action-primary-soft: #d9eeff;
-
-  --color-text-primary: #000000;
-  --color-text-secondary: #10182f;
-  --color-text-muted: #1e283b;
-  --color-text-link: #03409b;
-  --color-border-subtle: #0f172a;
-
-  --color-semantic-success: #117a37;
-  --color-semantic-success-soft: #dffcf0;
-  --color-semantic-warning: #7f2f0a;
-  --color-semantic-warning-soft: #fdebd3;
-  --color-semantic-danger: #c81e1e;
-  --color-semantic-danger-soft: #fee2e2;
-  --color-semantic-info-purple: #6e26dc;
-  --color-semantic-info-purple-soft: #efe3ff;
-
-  color-scheme: light;
-}
-
 @theme {
   --color-canvas: var(--color-bg-canvas);
   --color-surface: var(--color-bg-surface);

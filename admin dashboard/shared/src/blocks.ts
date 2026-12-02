@@ -19,31 +19,31 @@ export const BLOCK_TYPES: readonly BlockTypeMeta[] = [
   {
     kind: 'step',
     label: 'Step',
-    description: 'Actionable phase for the citizen (visit, online, pay, collect...)',
+    description: 'Actionable step for the citizen',
     badge: 'Step',
   },
   {
     kind: 'document',
-    label: 'Required Document',
-    description: 'Attach or create a reusable required/optional document',
-    badge: 'Doc',
+    label: 'Required document',
+    description: 'Attach or create a reusable required or optional document',
+    badge: 'Document',
   },
   {
     kind: 'fee',
-    label: 'Fee / Cost',
+    label: 'Fee',
     description: 'Official fee, fine, deposit, or optional charge in LKR',
     badge: 'Fee',
   },
   {
     kind: 'callout',
-    label: 'Warning / Tip Callout',
+    label: 'Warning or tip',
     description: 'Highlighted caution, scam alert, or helpful citizen tip',
-    badge: 'Alert',
+    badge: 'Warning',
   },
   {
     kind: 'contact',
     label: 'Contact',
-    description: 'Attach or create an office, hotline, email, or WhatsApp contact',
+    description: 'Attach or create an office, phone, email, or link',
     badge: 'Contact',
   },
   {
@@ -54,8 +54,8 @@ export const BLOCK_TYPES: readonly BlockTypeMeta[] = [
   },
   {
     kind: 'faq',
-    label: 'Question / FAQ',
-    description: 'Common citizen question and concise verified answer',
+    label: 'Question',
+    description: 'Common citizen question and verified answer',
     badge: 'FAQ',
   },
 ] as const;

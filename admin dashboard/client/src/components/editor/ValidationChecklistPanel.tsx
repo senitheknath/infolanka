@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, ChevronDown } from 'lucide-react';
 import type { GuideValidationResult } from '@shared/index';
+import { useApp } from '../../contexts/appContextStore';
 import { Badge } from '../common/UiPrimitives';
 
 export function ValidationChecklistPanel({
@@ -11,6 +12,7 @@ export function ValidationChecklistPanel({
   onJumpToBlock: (blockId?: string) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
+  const { t } = useApp();
 
   const hasErrors = result.errors.length > 0;
   const hasWarnings = result.warnings.length > 0;
@@ -36,18 +38,14 @@ export function ValidationChecklistPanel({
             />
           )}
           <span className="text-xs font-bold text-[var(--color-text-primary)]">
-            {hasErrors
-              ? 'Ready to publish: Action required'
-              : 'Ready to publish: All required checks pass'}
+            {hasErrors ? t('editor.readyToPublishFail') : t('editor.readyToPublishPass')}
           </span>
           {result.errors.length > 0 && (
-            <Badge tone="danger">
-              {result.errors.length} error{result.errors.length === 1 ? '' : 's'}
-            </Badge>
+            <Badge tone="danger">{t('editor.errorCount', { count: result.errors.length })}</Badge>
           )}
           {result.warnings.length > 0 && (
             <Badge tone="warning">
-              {result.warnings.length} warning{result.warnings.length === 1 ? '' : 's'}
+              {t('editor.warningCount', { count: result.warnings.length })}
             </Badge>
           )}
         </div>
@@ -59,7 +57,7 @@ export function ValidationChecklistPanel({
             aria-expanded={expanded}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-text-secondary)] cursor-pointer"
           >
-            <span>{expanded ? 'Hide' : 'Details'}</span>
+            <span>{expanded ? t('actions.hideDetails') : t('actions.viewDetails')}</span>
             <ChevronDown
               className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`}
             />

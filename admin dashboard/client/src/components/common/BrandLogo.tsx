@@ -1,26 +1,28 @@
-export function BrandLogo({ size = 36 }: { size?: number }) {
+export type BrandLogoVariant = 'app-icon' | 'pale-blue' | 'navy' | 'mint';
+
+const VARIANT_SRC: Record<BrandLogoVariant, string> = {
+  'app-icon': '/brand/taprofind-app-icon.png',
+  'pale-blue': '/brand/taprofind-navy-on-pale-blue.png',
+  navy: '/brand/taprofind-white-on-navy.png',
+  mint: '/brand/taprofind-mint-on-navy.png',
+};
+
+export function BrandLogo({
+  size = 36,
+  variant = 'app-icon',
+}: {
+  size?: number;
+  variant?: BrandLogoVariant;
+}) {
   return (
-    <div
-      className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white shadow-sm"
-      style={{ width: size, height: size }}
+    <img
+      src={VARIANT_SRC[variant]}
+      alt=""
       aria-hidden="true"
-    >
-      <svg
-        width={Math.round(size * 0.72)}
-        height={Math.round(size * 0.72)}
-        viewBox="0 0 24 24"
-        fill="none"
-      >
-        <circle cx="12" cy="12" r="9" stroke="#0068C4" strokeWidth="1.8" strokeLinecap="round" />
-        <path
-          d="M5.5 17.5A9 9 0 0 0 18.5 17.5"
-          stroke="#0095F6"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <circle cx="12" cy="8.25" r="1.15" fill="#005FB8" />
-        <path d="M12 11.25V16.25" stroke="#005FB8" strokeWidth="1.9" strokeLinecap="round" />
-      </svg>
-    </div>
+      width={size}
+      height={size}
+      className={`shrink-0 object-contain ${variant === 'app-icon' ? '' : 'rounded-[10px]'}`}
+      style={{ width: size, height: size }}
+    />
   );
 }

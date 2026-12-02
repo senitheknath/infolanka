@@ -22,6 +22,7 @@ import { useApp } from '../contexts/appContextStore';
 import {
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -29,6 +30,7 @@ import {
   StatusBadge,
 } from '../components/common/UiPrimitives';
 import { UsageBadgeButton } from '../components/common/UsageModalButton';
+import { formatStandardDate } from '../i18n/translations';
 
 export function ContactsPage() {
   const [contacts, setContacts] = useState<Array<WithUsage<Contact>>>([]);
@@ -38,7 +40,9 @@ export function ContactsPage() {
   const [typeFilter, setTypeFilter] = useState('all');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<WithUsage<Contact> | null>(null);
-  const { notify } = useApp();
+  const [pendingDelete, setPendingDelete] = useState<WithUsage<Contact> | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { notify, t } = useApp();
 
   // Form state
   const [type, setType] = useState<ContactType>('phone');
@@ -63,13 +67,13 @@ export function ContactsPage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Failed to load contacts',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.loadFailed', { items: t('nav.contacts').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     load();
@@ -132,14 +136,14 @@ export function ContactsPage() {
       };
       if (editing) await api.updateContact(editing.id, payload);
       else await api.createContact(payload);
-      notify({ tone: 'success', title: editing ? 'Contact updated' : 'Contact created' });
+      notify({ tone: 'success', title: t('msg.contactSaved') });
       setDrawerOpen(false);
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Could not save contact',
-        message: err instanceof Error ? err.message : 'Check input format',
+        title: t('msg.saveFailed', { item: t('citizen.contactsTitle').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     } finally {
       setSaving(false);
@@ -148,20 +152,21 @@ export function ContactsPage() {
 
   const toggleArchive = async (c: WithUsage<Contact>) => {
     try {
+      const nextArchived = c.status !== 'archived';
       await api.updateContact(c.id, {
         ...c,
-        status: c.status === 'archived' ? 'active' : 'archived',
+        status: nextArchived ? 'archived' : 'active',
       });
       notify({
         tone: 'success',
-        title: c.status === 'archived' ? 'Contact restored' : 'Contact archived',
+        title: nextArchived ? t('msg.contactArchived') : t('msg.contactRestored'),
       });
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Update failed',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.updateFailed', { item: t('citizen.contactsTitle').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     }
   };
@@ -172,37 +177,33 @@ export function ContactsPage() {
         ...c,
         last_verified: new Date().toISOString().slice(0, 10),
       });
-      notify({ tone: 'success', title: 'Marked verified today' });
+      notify({ tone: 'success', title: t('msg.contactVerified') });
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Verification update failed',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.updateFailed', { item: t('citizen.contactsTitle').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
       });
     }
   };
 
-  const handleDelete = async (c: WithUsage<Contact>) => {
-    if (c.used_in_count > 0) {
-      notify({
-        tone: 'warning',
-        title: 'Cannot delete contact in use',
-        message: `Used in ${c.used_in_count} guide(s). Archive it instead.`,
-      });
-      return;
-    }
-    if (!window.confirm(`Move "${c.label.en}" to _trash?`)) return;
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await api.deleteContact(c.id);
-      notify({ tone: 'success', title: 'Contact moved to _trash' });
+      await api.deleteContact(pendingDelete.id, true);
+      notify({ tone: 'success', title: t('msg.contactDeleted') });
+      setPendingDelete(null);
       load();
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Delete failed',
-        message: err instanceof Error ? err.message : 'Unknown error',
+        title: t('msg.deleteFailed', { item: pendingDelete.label.en }),
+        message: err instanceof Error ? err.message : undefined,
       });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -219,15 +220,10 @@ export function ContactsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Contacts</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            Shared helplines, office counters, emails, and websites used across guides.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold">{t('nav.contacts')}</h1>
         <Button variant="primary" onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          New Contact
+          {t('actions.addContact')}
         </Button>
       </div>
 
@@ -239,19 +235,21 @@ export function ContactsPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search contacts by name, phone, Sinhala, or Tamil..."
+              placeholder={t('contacts.filterPlaceholder')}
+              aria-label={t('contacts.filterPlaceholder')}
               className={`${INPUT_CLASS} pl-9`}
             />
           </div>
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
+            aria-label={t('contacts.allTypes')}
             className={INPUT_CLASS}
           >
-            <option value="all">All types</option>
-            {ContactTypeSchema.options.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            <option value="all">{t('contacts.allTypes')}</option>
+            {ContactTypeSchema.options.map((ct) => (
+              <option key={ct} value={ct}>
+                {ct}
               </option>
             ))}
           </select>
@@ -259,16 +257,35 @@ export function ContactsPage() {
       </Card>
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-[12px] bg-[var(--color-bg-surface)]" />
+        <div className="py-8 text-sm text-[var(--color-text-muted)]">
+          {t('states.loadingContacts')}
+        </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Phone className="h-6 w-6" />}
-          title="No contacts found"
-          description="Add a government phone number, office address, or email contact."
+          title={
+            query.trim()
+              ? t('states.noResultsFor', { query })
+              : typeFilter !== 'all'
+                ? t('states.noResults')
+                : t('empty.noContacts')
+          }
           action={
-            <Button variant="primary" onClick={openCreate}>
-              Add Contact
-            </Button>
+            query.trim() || typeFilter !== 'all' ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setQuery('');
+                  setTypeFilter('all');
+                }}
+              >
+                {t('actions.clearFilters')}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={openCreate}>
+                {t('actions.addContact')}
+              </Button>
+            )
           }
         />
       ) : (
@@ -303,7 +320,9 @@ export function ContactsPage() {
                       {c.last_verified && (
                         <>
                           <span>·</span>
-                          <span>Verified {c.last_verified}</span>
+                          <span>
+                            {t('fields.lastVerified')}: {formatStandardDate(c.last_verified)}
+                          </span>
                         </>
                       )}
                     </div>
@@ -316,28 +335,27 @@ export function ContactsPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Button size="sm" variant="secondary" onClick={() => handleVerifyToday(c)}>
+                    <Button size="sm" variant="secondary" onClick={() => void handleVerifyToday(c)}>
                       <CheckCircle2 className="h-3.5 w-3.5 text-[var(--color-semantic-success)]" />
-                      Verify Today
+                      {t('actions.verifyToday')}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => openEdit(c)}>
                       <Edit3 className="h-3.5 w-3.5" />
-                      Edit
+                      {t('actions.edit')}
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => toggleArchive(c)}>
+                    <Button size="sm" variant="ghost" onClick={() => void toggleArchive(c)}>
                       <Archive className="h-3.5 w-3.5" />
-                      {c.status === 'archived' ? 'Restore' : 'Archive'}
+                      {c.status === 'archived' ? t('actions.restore') : t('actions.archive')}
                     </Button>
-                    {c.used_in_count === 0 && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={`Delete ${c.label.en}`}
-                        onClick={() => handleDelete(c)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-[var(--color-semantic-danger)]" />
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="danger-ghost"
+                      aria-label={`${t('actions.delete')} ${c.label.en}`}
+                      onClick={() => setPendingDelete(c)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {t('actions.delete')}
+                    </Button>
                   </div>
                 </div>
               </Card>
@@ -349,15 +367,14 @@ export function ContactsPage() {
       <SideDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={editing ? 'Edit Contact' : 'Create Contact'}
-        subtitle="Changes automatically sync across every guide using this contact."
+        title={editing ? t('contacts.editTitle') : t('contacts.createTitle')}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {possibleDupes.length > 0 && (
             <div className="rounded-[12px] border border-[var(--color-semantic-warning)] bg-[var(--color-semantic-warning-soft)] p-3 text-xs text-[var(--color-semantic-warning)]">
               <div className="flex items-center gap-1.5 font-bold">
                 <AlertTriangle className="h-4 w-4" />
-                Possible duplicate contact found:
+                {t('contacts.possibleDuplicates')}
               </div>
               <ul className="mt-1 list-disc pl-5">
                 {possibleDupes.slice(0, 3).map((d) => (
@@ -371,27 +388,27 @@ export function ContactsPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Type</label>
+              <label className={LABEL_CLASS}>{t('fields.type')}</label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as ContactType)}
                 className={INPUT_CLASS}
               >
-                {ContactTypeSchema.options.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
+                {ContactTypeSchema.options.map((ct) => (
+                  <option key={ct} value={ct}>
+                    {ct}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className={LABEL_CLASS}>Agency</label>
+              <label className={LABEL_CLASS}>{t('fields.agency')}</label>
               <select
                 value={agencyId}
                 onChange={(e) => setAgencyId(e.target.value)}
                 className={INPUT_CLASS}
               >
-                <option value="">None</option>
+                <option value="">{t('fields.none')}</option>
                 {agencies.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name.en}
@@ -402,7 +419,7 @@ export function ContactsPage() {
           </div>
 
           <div>
-            <label className={LABEL_CLASS}>Label (English) *</label>
+            <label className={LABEL_CLASS}>{t('fields.labelEn')} *</label>
             <input
               required
               value={labelEn}
@@ -412,7 +429,7 @@ export function ContactsPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Label (සිංහල)</label>
+              <label className={LABEL_CLASS}>{t('fields.labelSi')}</label>
               <input
                 value={labelSi}
                 onChange={(e) => setLabelSi(e.target.value)}
@@ -420,7 +437,7 @@ export function ContactsPage() {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Label (தமிழ்)</label>
+              <label className={LABEL_CLASS}>{t('fields.labelTa')}</label>
               <input
                 value={labelTa}
                 onChange={(e) => setLabelTa(e.target.value)}
@@ -429,7 +446,7 @@ export function ContactsPage() {
             </div>
           </div>
           <div>
-            <label className={LABEL_CLASS}>Value (Phone / Email / URL) *</label>
+            <label className={LABEL_CLASS}>{t('fields.contactValue')} *</label>
             <input
               required
               value={value}
@@ -440,7 +457,7 @@ export function ContactsPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Hours</label>
+              <label className={LABEL_CLASS}>{t('fields.openingHours')}</label>
               <input
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
@@ -448,7 +465,7 @@ export function ContactsPage() {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Last Verified</label>
+              <label className={LABEL_CLASS}>{t('fields.lastVerified')}</label>
               <input
                 type="date"
                 value={lastVerified}
@@ -458,7 +475,7 @@ export function ContactsPage() {
             </div>
           </div>
           <div>
-            <label className={LABEL_CLASS}>Address (English)</label>
+            <label className={LABEL_CLASS}>{t('fields.addressEn')}</label>
             <input
               value={addrEn}
               onChange={(e) => setAddrEn(e.target.value)}
@@ -467,7 +484,7 @@ export function ContactsPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL_CLASS}>Address (සිංහල)</label>
+              <label className={LABEL_CLASS}>{t('fields.addressSi')}</label>
               <input
                 value={addrSi}
                 onChange={(e) => setAddrSi(e.target.value)}
@@ -475,7 +492,7 @@ export function ContactsPage() {
               />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Address (தமிழ்)</label>
+              <label className={LABEL_CLASS}>{t('fields.addressTa')}</label>
               <input
                 value={addrTa}
                 onChange={(e) => setAddrTa(e.target.value)}
@@ -486,14 +503,28 @@ export function ContactsPage() {
 
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
+              {t('actions.cancel')}
             </Button>
             <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Contact'}
+              {saving ? t('states.saving') : t('actions.saveContact')}
             </Button>
           </div>
         </form>
       </SideDrawer>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t('confirm.deleteTitle', { item: pendingDelete?.label.en ?? '' })}
+        body={
+          pendingDelete && pendingDelete.used_in_count > 0
+            ? t('confirm.deleteInUseBody', { count: pendingDelete.used_in_count })
+            : t('confirm.deleteBody')
+        }
+        confirmLabel={t('actions.delete')}
+        busy={deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }
