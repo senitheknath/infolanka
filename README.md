@@ -1,11 +1,11 @@
-# infolanka
+# taprofind
 
 A mobile-friendly guide to Sri Lankan government services, with interactive steps, document checklists, fees, and official booking and contact links.
 
 ## Folder Structure
 
 ```text
-infolanka/
+taprofind/
 ├── service-guide-preview.html              # Interactive preview UI (auto-merges modular JSON files)
 └── data/
     ├── registries/                         # Shared across all government services
