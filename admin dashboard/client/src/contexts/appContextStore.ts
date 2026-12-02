@@ -36,6 +36,7 @@ export const PRESET_ACTORS: Array<{ label: string; actor: ActorIdentity }> = [
   { label: 'Officer B (Reviewer)', actor: { name: 'Officer B', role: 'reviewer' } },
   { label: 'Officer C (Publisher)', actor: { name: 'Officer C', role: 'publisher' } },
   { label: 'Chief Editor (Admin)', actor: { name: 'Chief Editor', role: 'admin' } },
+  { label: 'Super Admin (Super Admin)', actor: { name: 'Super Admin', role: 'super_admin' } },
 ];
 
 export function useApp(): AppContextValue {

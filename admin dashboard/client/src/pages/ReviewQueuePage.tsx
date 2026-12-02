@@ -118,12 +118,14 @@ export function ReviewQueuePage() {
                       {t('fields.lastUpdated')}: {formatStandardDate(g.lifecycle.updated_at)} ·{' '}
                       {t('guides.stepsCount', { count: g.steps.length })}
                     </div>
-                    {g.lifecycle.status === 'in_review' && isAuthorSelf && (
-                      <div className="mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--color-semantic-warning)]">
-                        <ShieldAlert className="h-3.5 w-3.5" />
-                        <span>{t('review.selfApprovalNote')}</span>
-                      </div>
-                    )}
+                    {g.lifecycle.status === 'in_review' &&
+                      actor.role !== 'super_admin' &&
+                      isAuthorSelf && (
+                        <div className="mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--color-semantic-warning)]">
+                          <ShieldAlert className="h-3.5 w-3.5" />
+                          <span>{t('review.selfApprovalNote')}</span>
+                        </div>
+                      )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -137,7 +139,9 @@ export function ReviewQueuePage() {
                       <Button
                         size="sm"
                         variant="primary"
-                        disabled={actor.role === 'author' || isAuthorSelf}
+                        disabled={
+                          actor.role !== 'super_admin' && (actor.role === 'author' || isAuthorSelf)
+                        }
                         onClick={() => void handleApprove(g)}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
@@ -149,7 +153,11 @@ export function ReviewQueuePage() {
                       <Button
                         size="sm"
                         variant="success"
-                        disabled={actor.role !== 'publisher' && actor.role !== 'admin'}
+                        disabled={
+                          actor.role !== 'publisher' &&
+                          actor.role !== 'admin' &&
+                          actor.role !== 'super_admin'
+                        }
                         onClick={() => void handlePublish(g)}
                       >
                         <Sparkles className="h-3.5 w-3.5" />

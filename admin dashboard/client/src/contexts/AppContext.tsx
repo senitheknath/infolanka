@@ -21,10 +21,15 @@ function loadInitialUiLang(): UiLang {
 }
 
 function loadInitialActor(): ActorIdentity {
+  const defaultSuperAdmin: ActorIdentity = { name: 'Super Admin', role: 'super_admin' };
   try {
     const raw = localStorage.getItem(ACTOR_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as { name?: string; role?: UserRole };
+      if (parsed.name === 'Chief Editor' && parsed.role === 'admin') {
+        localStorage.setItem(ACTOR_STORAGE_KEY, JSON.stringify(defaultSuperAdmin));
+        return defaultSuperAdmin;
+      }
       if (parsed.name && parsed.role) {
         return { name: parsed.name, role: parsed.role };
       }
@@ -32,7 +37,7 @@ function loadInitialActor(): ActorIdentity {
   } catch {
     // ignore storage read error
   }
-  return { name: 'Chief Editor', role: 'admin' };
+  return defaultSuperAdmin;
 }
 
 function loadInitialTheme(): ThemeMode {

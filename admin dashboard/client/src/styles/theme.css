@@ -135,9 +135,11 @@ body,
 }
 
 /* WCAG AA visible focus ring */
-*:focus-visible {
-  outline: 2px solid var(--color-action-primary);
-  outline-offset: 2px;
+@layer base {
+  *:focus-visible {
+    outline: 2px solid var(--color-action-primary);
+    outline-offset: 2px;
+  }
 }
 
 /* Skip link for keyboard users */

@@ -259,7 +259,11 @@ export function createApp(options: CreateAppOptions = {}) {
           actorRole,
         },
       );
-      res.json(updated);
+      const versions = await storage.listVersions(updated.guide.id);
+      res.json({
+        ...updated,
+        versions,
+      });
     } catch (err) {
       next(err);
     }

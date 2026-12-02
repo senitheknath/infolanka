@@ -76,10 +76,10 @@ export function SettingsPage() {
             </div>
             <div className="mt-0.5 flex items-center gap-2">
               <span className="text-sm font-semibold capitalize text-[var(--color-text-primary)]">
-                {actor.role}
+                {actor.role.replace('_', ' ')}
               </span>
               <Badge tone="primary" className="uppercase">
-                {actor.role}
+                {actor.role.replace('_', ' ')}
               </Badge>
             </div>
           </div>

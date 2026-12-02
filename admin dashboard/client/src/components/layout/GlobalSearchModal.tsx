@@ -77,23 +77,28 @@ export function GlobalSearchModal() {
         if (e.target === e.currentTarget) setSearchOpen(false);
       }}
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-3">
-          <Search className="h-5 w-5 text-[var(--color-text-muted)]" strokeWidth={1.8} />
-          <input
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('search.placeholder')}
-            aria-label={t('search.placeholder')}
-            className="flex-1 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none"
-          />
+      <div className="w-full max-w-2xl overflow-hidden rounded-[20px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] shadow-2xl">
+        <div className="flex items-center gap-2.5 border-b border-[var(--color-border-subtle)] p-3">
+          <div className="flex flex-1 items-center gap-2.5 rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] px-3 py-2 transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-[var(--color-action-primary)] focus-within:bg-[var(--color-bg-surface)] focus-within:ring-2 focus-within:ring-[var(--color-action-primary)]/25">
+            <Search
+              className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]"
+              strokeWidth={1.8}
+            />
+            <input
+              ref={inputRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.placeholder')}
+              className="w-full rounded-[8px] bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none focus:outline-none focus-visible:outline-none"
+            />
+          </div>
           <button
             type="button"
             onClick={() => setSearchOpen(false)}
             aria-label={t('actions.close')}
-            className="rounded-lg p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
+            className="rounded-[10px] p-2 text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" strokeWidth={1.8} />
           </button>

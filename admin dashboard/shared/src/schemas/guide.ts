@@ -89,7 +89,7 @@ export type LifecycleStatus = z.infer<typeof LifecycleStatusSchema>;
 export const ConfidenceSchema = z.enum(['official_confirmed', 'secondary_source', 'unverified']);
 export type ConfidenceLevel = z.infer<typeof ConfidenceSchema>;
 
-export const UserRoleSchema = z.enum(['author', 'reviewer', 'publisher', 'admin']);
+export const UserRoleSchema = z.enum(['author', 'reviewer', 'publisher', 'admin', 'super_admin']);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 
 export const MoneyAmountSchema = z.object({

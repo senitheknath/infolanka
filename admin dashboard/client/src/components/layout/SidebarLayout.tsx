@@ -98,11 +98,11 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               {actor.name}
             </div>
             <div className="capitalize text-xs text-[var(--color-text-secondary)]">
-              {t('app.roleLabel')}: {actor.role}
+              {t('app.roleLabel')}: {actor.role.replace('_', ' ')}
             </div>
           </div>
           <span className="rounded-[6px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-primary)] uppercase">
-            {actor.role}
+            {actor.role.replace('_', ' ')}
           </span>
         </NavLink>
       </div>

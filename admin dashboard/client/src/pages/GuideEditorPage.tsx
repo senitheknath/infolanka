@@ -163,7 +163,7 @@ export function GuideEditorPage() {
       setGuide(res.guide);
       setRevision(res.revision);
       setHasPublished(res.has_published);
-      setVersions(res.versions);
+      setVersions((prev) => res.versions ?? prev);
       setDirty(false);
       setLastSavedAt(Date.now());
       setProcTimeDraft(
@@ -522,7 +522,7 @@ export function GuideEditorPage() {
               <Button
                 size="sm"
                 variant="primary"
-                disabled={actor.role === 'author' || isAuthorSelf}
+                disabled={actor.role !== 'super_admin' && (actor.role === 'author' || isAuthorSelf)}
                 onClick={() => void handleWorkflowTransition('approve')}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -536,7 +536,10 @@ export function GuideEditorPage() {
               size="sm"
               variant="success"
               disabled={
-                !validation.readyToPublish || (actor.role !== 'publisher' && actor.role !== 'admin')
+                !validation.readyToPublish ||
+                (actor.role !== 'publisher' &&
+                  actor.role !== 'admin' &&
+                  actor.role !== 'super_admin')
               }
               onClick={() => void handleWorkflowTransition('publish')}
             >
@@ -560,12 +563,14 @@ export function GuideEditorPage() {
           <ValidationChecklistPanel result={validation} onJumpToBlock={scrollToEditorBlock} />
 
           {/* Anti-self-approval hint */}
-          {guide.lifecycle.status === 'in_review' && (actor.role === 'author' || isAuthorSelf) && (
-            <div className="flex items-start gap-2 rounded-[12px] border border-[var(--color-semantic-info-purple)]/40 bg-[var(--color-semantic-info-purple-soft)] p-3 text-xs text-[var(--color-semantic-info-purple)]">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{t('editor.selfApprovalBanner')}</span>
-            </div>
-          )}
+          {guide.lifecycle.status === 'in_review' &&
+            actor.role !== 'super_admin' &&
+            (actor.role === 'author' || isAuthorSelf) && (
+              <div className="flex items-start gap-2 rounded-[12px] border border-[var(--color-semantic-info-purple)]/40 bg-[var(--color-semantic-info-purple-soft)] p-3 text-xs text-[var(--color-semantic-info-purple)]">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{t('editor.selfApprovalBanner')}</span>
+              </div>
+            )}
 
           {/* Language Tabs */}
           <Card className="p-3">

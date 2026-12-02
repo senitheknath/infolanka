@@ -561,11 +561,14 @@ export class FileStorage {
   }
 
   private assertCanApprove(guide: Guide, actorName: string, actorRole: UserRole): void {
+    if (actorRole === 'super_admin') {
+      return;
+    }
     if (actorRole === 'author') {
       throw new HttpError(
         403,
         'ROLE_FORBIDDEN',
-        'Authors cannot approve guides. Switch to a Reviewer, Publisher, or Admin role in Settings.',
+        'Authors cannot approve guides. Switch to a Reviewer, Publisher, Admin, or Super Admin role in Settings.',
       );
     }
     const creator = (guide.lifecycle.created_by || '').trim().toLowerCase();
@@ -596,8 +599,12 @@ export class FileStorage {
     }
 
     const role = options.actorRole ?? 'publisher';
-    if (role !== 'publisher' && role !== 'admin') {
-      throw new HttpError(403, 'ROLE_FORBIDDEN', 'Only a Publisher or Admin can publish guides.');
+    if (role !== 'publisher' && role !== 'admin' && role !== 'super_admin') {
+      throw new HttpError(
+        403,
+        'ROLE_FORBIDDEN',
+        'Only a Publisher, Admin, or Super Admin can publish guides.',
+      );
     }
 
     const actor = options.actorName || 'Publisher';

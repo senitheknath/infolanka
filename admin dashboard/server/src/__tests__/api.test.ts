@@ -50,12 +50,21 @@ describe('API & Storage integration', () => {
     expect(delRes.status).toBe(409);
     expect(delRes.body.error).toBe('ITEM_IN_USE');
 
-    // Attempt self-approval as Sample Seeder (author) -> 403
+    // Attempt self-approval as Sample Seeder (reviewer) -> 403
     const approveSelf = await request(app)
       .post('/api/guides/replace-lost-national-id/approve')
       .set('x-actor-name', 'Sample Seeder')
       .set('x-actor-role', 'reviewer');
     expect(approveSelf.status).toBe(403);
+
+    // Super Admin can approve even their own guide -> 200
+    const approveSuper = await request(app)
+      .post('/api/guides/replace-lost-national-id/approve')
+      .set('x-actor-name', 'Sample Seeder')
+      .set('x-actor-role', 'super_admin');
+    expect(approveSuper.status).toBe(200);
+    expect(approveSuper.body.guide.lifecycle.status).toBe('approved');
+    expect(Array.isArray(approveSuper.body.versions)).toBe(true);
 
     // Approve as different reviewer -> 200
     const approveOther = await request(app)
