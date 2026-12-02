@@ -40,8 +40,8 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const navContent = (
     <div className="flex h-full flex-col bg-[var(--color-bg-surface)]">
       <div className="flex items-center gap-2.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-3.5">
-        <BrandLogo size={32} />
-        <BrandLogo variant="wordmark" size={24} />
+        <BrandLogo size={32} variant="main" />
+        <BrandLogo size={22} variant="horizontal" />
       </div>
 
       <div className="px-3 pt-3">
@@ -155,8 +155,8 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             >
               <Menu className="h-5 w-5" strokeWidth={1.75} />
             </button>
-            <BrandLogo size={28} />
-            <BrandLogo variant="wordmark" size={20} />
+            <BrandLogo size={28} variant="main" />
+            <BrandLogo size={18} variant="horizontal" />
           </div>
           <button
             type="button"

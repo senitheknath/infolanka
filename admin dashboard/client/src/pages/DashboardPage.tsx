@@ -62,7 +62,7 @@ export function DashboardPage() {
       <div className="rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-5 py-4">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <BrandLogo size={36} />
+            <BrandLogo size={34} variant="main" />
             <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
               {t('app.name')}
             </h1>

@@ -1,5 +1,49 @@
 [
   {
+    "id": "act_01m8v7nhd8wt05xdzgawkdzj7b",
+    "action": "created",
+    "entity_type": "guide",
+    "entity_id": "gd_01m8v7nhc8rqjkp6qgsxb976e5",
+    "title": "ertredt",
+    "detail": "ertredt",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T11:19:05.384Z"
+  },
+  {
+    "id": "act_01m8v6bsb6jf41bdyxj7k3t9cy",
+    "action": "deleted",
+    "entity_type": "guide",
+    "entity_id": "gd_01m8v6asns03kkkpnvx6y20s1a",
+    "title": "Temp Preview Check Guide",
+    "detail": "temp-preview-check-guide.json permanently deleted",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T10:56:17.254Z"
+  },
+  {
+    "id": "act_01m8v6bg9jv8rgextjx4yvw4e4",
+    "action": "updated",
+    "entity_type": "guide",
+    "entity_id": "gd_01m8v6asns03kkkpnvx6y20s1a",
+    "title": "Temp Preview Check Guide",
+    "detail": "temp-preview-check-guide",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T10:56:07.985Z"
+  },
+  {
+    "id": "act_01m8v6asp99y393z1psdzdc128",
+    "action": "created",
+    "entity_type": "guide",
+    "entity_id": "gd_01m8v6asns03kkkpnvx6y20s1a",
+    "title": "Temp Preview Check Guide",
+    "detail": "temp-preview-check-guide",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T10:55:44.841Z"
+  },
+  {
     "id": "act_01m8v5m9ych4sewzz61wzgjsfm",
     "action": "created",
     "entity_type": "guide",
