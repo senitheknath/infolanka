@@ -75,9 +75,11 @@ export function MediaPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <h1 className="text-2xl font-bold">{t('nav.media')}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
+          {t('nav.media')}
+        </h1>
 
-        <label className="inline-flex min-h-[40px] items-center gap-2 rounded-[12px] bg-[var(--color-action-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--color-action-primary-hover)] cursor-pointer">
+        <label className="inline-flex min-h-[38px] items-center gap-2 rounded-[8px] bg-[var(--color-action-primary)] px-3.5 py-2 text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-[var(--color-action-primary-hover)] cursor-pointer">
           <ImagePlus className="h-4 w-4" strokeWidth={1.8} />
           <span>{uploading ? t('states.uploading') : t('actions.uploadImage')}</span>
           <input

@@ -99,7 +99,9 @@ export function ReportsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <h1 className="text-2xl font-bold">{t('nav.reports')}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
+          {t('nav.reports')}
+        </h1>
         <Button variant="secondary" size="sm" onClick={load}>
           <RefreshCw className="h-4 w-4" strokeWidth={1.8} />
           {t('actions.refresh')}
@@ -142,10 +144,10 @@ export function ReportsPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setTypeFilter(tab.id)}
-                  className={`rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'border-[var(--color-action-primary)] bg-[var(--color-action-primary-soft)] text-[var(--color-action-primary)]'
-                      : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-subtle)]'
+                      ? 'border-[#374151] dark:border-[#9CA3AF] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] font-semibold'
+                      : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface)]'
                   }`}
                 >
                   {tab.label}
@@ -190,9 +192,9 @@ export function ReportsPage() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
+            <table className="w-full border-collapse text-left text-[13px]">
               <thead>
-                <tr className="border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                <tr className="border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] text-xs font-medium text-[var(--color-text-secondary)]">
                   <th className="px-4 py-3">{t('reports.colItem')}</th>
                   <th className="px-4 py-3">{t('reports.colType')}</th>
                   <th className="px-4 py-3">{t('reports.colAction')}</th>
@@ -206,9 +208,9 @@ export function ReportsPage() {
                   return (
                     <tr
                       key={entry.id}
-                      className="transition-colors hover:bg-[var(--color-bg-surface-subtle)]/50"
+                      className="transition-colors hover:bg-[var(--color-bg-surface-subtle)]"
                     >
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3.5">
                         {href ? (
                           <Link
                             to={href}

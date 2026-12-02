@@ -1,5 +1,16 @@
 [
   {
+    "id": "act_01m8v4w48424t00nawz248byyy",
+    "action": "created",
+    "entity_type": "guide",
+    "entity_id": "gd_01m8v4w47a0g7pqn3bc8catwn1",
+    "title": "bfgvb",
+    "detail": "bfgvb",
+    "uploaded_by": "Chief Editor",
+    "role": "admin",
+    "timestamp": "2026-12-02T10:30:15.556Z"
+  },
+  {
     "id": "act_01m8v2pfbchnm7s04pp3cjmbtf",
     "action": "deleted",
     "entity_type": "document",

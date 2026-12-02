@@ -18,17 +18,17 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 font-medium transition-colors rounded-[12px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center gap-2 font-medium transition-colors rounded-[8px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs min-h-[32px]',
-    md: 'px-4 py-2 text-sm min-h-[40px]',
-    lg: 'px-5 py-2.5 text-sm min-h-[48px]',
+    sm: 'px-3 py-1.5 text-[13px] min-h-[32px]',
+    md: 'px-3.5 py-2 text-[14px] min-h-[38px]',
+    lg: 'px-4 py-2.5 text-[14px] min-h-[44px]',
   }[size];
 
   const variants: Record<ButtonVariant, string> = {
     primary:
-      'bg-[var(--color-action-primary)] text-white hover:bg-[var(--color-action-primary-hover)]',
+      'bg-[var(--color-action-primary)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-[var(--color-action-primary-hover)]',
     secondary:
       'bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-surface-subtle)]',
     ghost:
@@ -76,7 +76,7 @@ export function Badge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-xs font-medium ${tones[tone]} ${className}`}
     >
       {children}
     </span>
@@ -108,7 +108,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] shadow-xs ${className}`}
+      className={`rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] ${className}`}
     >
       {children}
     </div>
@@ -127,7 +127,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[16px] border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-6 py-12 text-center">
       {icon && (
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-action-primary-soft)] text-[var(--color-action-primary)]">
           {icon}
@@ -356,6 +356,6 @@ export function ToastViewport() {
 }
 
 export const INPUT_CLASS =
-  'w-full rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-action-primary)]';
+  'w-full rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-2 text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-action-primary)]';
 
-export const LABEL_CLASS = 'block text-xs font-semibold text-[var(--color-text-secondary)] mb-1';
+export const LABEL_CLASS = 'block text-xs font-medium text-[var(--color-text-secondary)] mb-1';

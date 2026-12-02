@@ -38,25 +38,23 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navContent = (
-    <div className="flex h-full flex-col">
-      <div className="brand-header-gradient flex items-center gap-3 px-4 py-4 text-white">
-        <BrandLogo size={38} />
-        <div className="min-w-0">
-          <div className="truncate text-sm font-bold leading-tight">{t('app.name')}</div>
-        </div>
+    <div className="flex h-full flex-col bg-[var(--color-bg-surface)]">
+      <div className="flex items-center gap-2.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-3.5">
+        <BrandLogo size={32} />
+        <BrandLogo variant="wordmark" size={24} />
       </div>
 
       <div className="px-3 pt-3">
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="flex w-full items-center justify-between rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-3 py-2 text-xs text-[var(--color-text-muted)] hover:border-[var(--color-action-primary)] cursor-pointer"
+          className="flex w-full items-center justify-between rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] px-3 py-2 text-[13px] text-[var(--color-text-secondary)] hover:border-[var(--color-action-primary)] cursor-pointer"
         >
           <span className="flex items-center gap-2">
-            <Search className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <Search className="h-4 w-4 text-[var(--color-text-secondary)]" strokeWidth={1.75} />
             {t('app.quickSearch')}
           </span>
-          <kbd className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1.5 py-0.5 text-[10px] font-semibold">
+          <kbd className="rounded-[6px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)]">
             Ctrl+K
           </kbd>
         </button>
@@ -72,14 +70,17 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               end={'end' in item ? item.end : false}
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors ${
+                `flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[14px] font-medium transition-colors ${
                   isActive
-                    ? 'bg-[var(--color-action-primary-soft)] text-[var(--color-action-primary)] font-semibold'
+                    ? 'bg-[var(--color-bg-active-nav)] text-[var(--color-text-primary)] font-semibold'
                     : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)]'
                 }`
               }
             >
-              <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+              <Icon
+                className="h-[17px] w-[17px] shrink-0 text-[var(--color-text-secondary)]"
+                strokeWidth={1.75}
+              />
               <span>{t(item.labelKey)}</span>
             </NavLink>
           );
@@ -90,17 +91,17 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         <NavLink
           to="/settings"
           onClick={() => setMobileNavOpen(false)}
-          className="flex items-center justify-between rounded-[12px] bg-[var(--color-bg-surface-subtle)] px-3 py-2 text-xs hover:opacity-90"
+          className="flex items-center justify-between rounded-[8px] bg-[var(--color-bg-surface-subtle)] px-3 py-2 text-[13px] hover:opacity-90"
         >
           <div className="min-w-0">
-            <div className="truncate font-semibold text-[var(--color-text-primary)]">
+            <div className="truncate font-medium text-[var(--color-text-primary)]">
               {actor.name}
             </div>
-            <div className="capitalize text-[var(--color-text-muted)]">
+            <div className="capitalize text-xs text-[var(--color-text-secondary)]">
               {t('app.roleLabel')}: {actor.role}
             </div>
           </div>
-          <span className="rounded-full bg-[var(--color-action-primary)] px-2 py-0.5 text-[10px] font-semibold text-white uppercase">
+          <span className="rounded-[6px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-primary)] uppercase">
             {actor.role}
           </span>
         </NavLink>
@@ -109,14 +110,14 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)]">
+    <div className="flex h-dvh w-screen max-w-full overflow-hidden bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)]">
       <a href="#main-content" className="skip-link">
         {t('app.skipToContent')}
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] lg:block">
-        <div className="sticky top-0 h-screen">{navContent}</div>
+      <aside className="hidden h-full w-64 shrink-0 border-r border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] lg:flex lg:flex-col">
+        {navContent}
       </aside>
 
       {/* Mobile drawer */}
@@ -132,9 +133,9 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileNavOpen(false)}
               aria-label={t('app.closeMenu')}
-              className="absolute top-3 right-3 z-10 rounded-lg bg-white/20 p-1.5 text-white cursor-pointer"
+              className="absolute top-3 right-3 z-10 rounded-[8px] p-1.5 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
             >
-              <X className="h-5 w-5" strokeWidth={1.8} />
+              <X className="h-5 w-5" strokeWidth={1.75} />
             </button>
             {navContent}
           </aside>
@@ -142,41 +143,41 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg-canvas)]">
         {/* Mobile top header */}
-        <header className="brand-header-gradient flex items-center justify-between px-4 py-3 text-white lg:hidden">
+        <header className="flex shrink-0 items-center justify-between border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-3 text-[var(--color-text-primary)] lg:hidden">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label={t('app.openMenu')}
-              className="rounded-lg p-1.5 hover:bg-white/15 cursor-pointer"
+              className="rounded-[8px] p-1.5 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
             >
-              <Menu className="h-5 w-5" strokeWidth={1.8} />
+              <Menu className="h-5 w-5" strokeWidth={1.75} />
             </button>
-            <BrandLogo size={30} />
-            <span className="text-sm font-bold">{t('app.name')}</span>
+            <BrandLogo size={28} />
+            <BrandLogo variant="wordmark" size={20} />
           </div>
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label={t('app.openSearch')}
-            className="rounded-lg p-1.5 hover:bg-white/15 cursor-pointer"
+            className="rounded-[8px] p-1.5 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-subtle)] cursor-pointer"
           >
-            <Search className="h-5 w-5" strokeWidth={1.8} />
+            <Search className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </header>
 
         {!isOnline && (
           <div
             role="status"
-            className="border-b border-[var(--color-semantic-warning)]/30 bg-[var(--color-semantic-warning-soft)] px-4 py-2 text-xs font-medium text-[var(--color-semantic-warning)]"
+            className="shrink-0 border-b border-[var(--color-semantic-warning)]/30 bg-[var(--color-semantic-warning-soft)] px-4 py-2 text-xs font-medium text-[var(--color-semantic-warning)]"
           >
             {t('app.offlineBanner')}
           </div>
         )}
 
-        <main id="main-content" className="min-w-0 flex-1">
+        <main id="main-content" className="min-w-0 flex-1 overflow-y-auto">
           {children}
         </main>
       </div>

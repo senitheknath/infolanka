@@ -37,38 +37,45 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <h1 className="text-2xl font-bold">{t('nav.settings')}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
+          {t('nav.settings')}
+        </h1>
       </div>
 
       {/* Officer Role (Read-only) */}
       <Card className="p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-[var(--color-action-primary)]" strokeWidth={1.8} />
-            <h2 className="text-base font-bold">{t('settings.officerRoleTitle')}</h2>
+            <Shield
+              className="h-[18px] w-[18px] text-[var(--color-text-secondary)]"
+              strokeWidth={1.75}
+            />
+            <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
+              {t('settings.officerRoleTitle')}
+            </h2>
           </div>
           <Badge tone="neutral">
-            <Lock className="h-3 w-3" strokeWidth={1.8} />
+            <Lock className="h-3 w-3" strokeWidth={1.75} />
             {t('settings.readOnly')}
           </Badge>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-3.5 py-2.5">
-            <div className="text-xs font-semibold text-[var(--color-text-muted)]">
+          <div className="rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] px-3.5 py-2.5">
+            <div className="text-xs font-medium text-[var(--color-text-secondary)]">
               {t('fields.officerName')}
             </div>
-            <div className="mt-0.5 text-sm font-bold text-[var(--color-text-primary)]">
+            <div className="mt-0.5 text-sm font-semibold text-[var(--color-text-primary)]">
               {actor.name}
             </div>
           </div>
 
-          <div className="rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-3.5 py-2.5">
-            <div className="text-xs font-semibold text-[var(--color-text-muted)]">
+          <div className="rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] px-3.5 py-2.5">
+            <div className="text-xs font-medium text-[var(--color-text-secondary)]">
               {t('fields.assignedRole')}
             </div>
             <div className="mt-0.5 flex items-center gap-2">
-              <span className="text-sm font-bold capitalize text-[var(--color-text-primary)]">
+              <span className="text-sm font-semibold capitalize text-[var(--color-text-primary)]">
                 {actor.role}
               </span>
               <Badge tone="primary" className="uppercase">
@@ -82,8 +89,13 @@ export function SettingsPage() {
       {/* System Theme Dropdown */}
       <Card className="p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Palette className="h-5 w-5 text-[var(--color-action-primary)]" />
-          <h2 className="text-base font-bold">{t('settings.systemThemeTitle')}</h2>
+          <Palette
+            className="h-[18px] w-[18px] text-[var(--color-text-secondary)]"
+            strokeWidth={1.75}
+          />
+          <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
+            {t('settings.systemThemeTitle')}
+          </h2>
         </div>
 
         <div className="max-w-sm" ref={dropdownRef}>
@@ -99,7 +111,7 @@ export function SettingsPage() {
               aria-expanded={open}
               aria-labelledby="system-theme-label"
               onClick={() => setOpen((prev) => !prev)}
-              className={`${INPUT_CLASS} flex w-full items-center justify-between rounded-[12px] text-left outline-none focus:outline-none focus-visible:outline-none`}
+              className={`${INPUT_CLASS} flex w-full items-center justify-between rounded-[8px] text-left outline-none focus:outline-none focus-visible:outline-none`}
             >
               <span>{selectedOption.label}</span>
               <ChevronDown
@@ -127,10 +139,10 @@ export function SettingsPage() {
                         setTheme(option.value);
                         setOpen(false);
                       }}
-                      className={`flex cursor-pointer items-center justify-between rounded-[8px] px-3 py-2 text-sm transition-colors ${
+                      className={`flex cursor-pointer items-center justify-between rounded-[8px] px-3 py-2 text-[13px] transition-colors ${
                         isSelected
-                          ? 'bg-[var(--color-action-primary)]/15 font-semibold text-[var(--color-action-primary)]'
-                          : 'text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]'
+                          ? 'bg-[var(--color-bg-active-nav)] font-medium text-[var(--color-text-primary)]'
+                          : 'text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-subtle)]'
                       }`}
                     >
                       <span>{option.label}</span>

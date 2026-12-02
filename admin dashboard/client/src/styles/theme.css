@@ -2,69 +2,74 @@
 
 :root,
 [data-theme='light'] {
-  --color-bg-canvas: #f4f7fc;
+  --color-bg-canvas: #f4f5f7;
   --color-bg-surface: #ffffff;
-  --color-bg-surface-subtle: #eff6ff;
-  --color-bg-header-top: #0095f6;
-  --color-bg-header-bottom: #0068c4;
+  --color-bg-surface-subtle: #f8fafc;
+  --color-bg-active-nav: #f1f3f5;
+  --color-bg-header-top: #ffffff;
+  --color-bg-header-bottom: #f8fafc;
 
-  --color-action-primary: #005fb8;
-  --color-action-primary-hover: #004e9a;
-  --color-action-primary-soft: #ddefff;
+  --color-action-primary: #3b5bfd;
+  --color-action-primary-hover: #2f4ce6;
+  --color-action-primary-soft: #e8f0fe;
 
-  --color-text-primary: #10182f;
-  --color-text-secondary: #45566a;
-  --color-text-muted: #60758d;
-  --color-text-link: #005fb8;
-  --color-border-subtle: #e1e8f0;
+  --color-text-primary: #111827;
+  --color-text-secondary: #6b7280;
+  --color-text-muted: #6b7280;
+  --color-text-subtle: #9ca3af;
+  --color-text-link: #2f6fed;
+  --color-border-subtle: #e5e7eb;
 
-  --color-semantic-success: #117a37;
-  --color-semantic-success-soft: #defcea;
-  --color-semantic-warning: #b45309;
-  --color-semantic-warning-soft: #fef3c7;
-  --color-semantic-danger: #c81e1e;
-  --color-semantic-danger-soft: #fee2e2;
-  --color-semantic-info-purple: #7228d4;
-  --color-semantic-info-purple-soft: #f2e4fd;
+  --color-semantic-success: #1f9d55;
+  --color-semantic-success-soft: #e6f6ec;
+  --color-semantic-warning: #b7791f;
+  --color-semantic-warning-soft: #fff4d6;
+  --color-semantic-danger: #e5484d;
+  --color-semantic-danger-soft: #fdebec;
+  --color-semantic-info-purple: #2f6fed;
+  --color-semantic-info-purple-soft: #e8f0fe;
 
+  --radius-chip: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
-  --size-tap-min: 48px;
+  --radius-xl: 20px;
+  --size-tap-min: 44px;
 
-  --font-latin: 'Plus Jakarta Sans', 'Noto Sans', system-ui, -apple-system, sans-serif;
-  --font-sinhala: 'Yaldevi', 'Noto Sans Sinhala', var(--font-latin);
+  --font-latin: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sinhala: 'Noto Sans Sinhala', var(--font-latin);
   --font-tamil: 'Noto Sans Tamil', var(--font-latin);
 
   color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --color-bg-canvas: #0c131f;
-  --color-bg-surface: #121e37;
-  --color-bg-surface-subtle: #1a2842;
-  --color-bg-header-top: #0045a1;
-  --color-bg-header-bottom: #0b1222;
+  --color-bg-canvas: #0b111e;
+  --color-bg-surface: #111827;
+  --color-bg-surface-subtle: #1e293b;
+  --color-bg-active-nav: #1f2937;
+  --color-bg-header-top: #111827;
+  --color-bg-header-bottom: #1e293b;
 
-  --color-action-primary: #0394f4;
-  --color-action-primary-hover: #25a7fb;
-  --color-action-primary-soft: #1b2945;
+  --color-action-primary: #4f6dff;
+  --color-action-primary-hover: #3b5bfd;
+  --color-action-primary-soft: #1e2a4a;
 
-  --color-text-primary: #f4f7fc;
+  --color-text-primary: #f9fafb;
   --color-text-secondary: #cbd5e1;
-  --color-text-muted: #92a4ba;
-  --color-text-link: #b7ddff;
-  --color-border-subtle: #243758;
+  --color-text-muted: #9ca3af;
+  --color-text-subtle: #6b7280;
+  --color-text-link: #93b4ff;
+  --color-border-subtle: #1f2937;
 
-  --color-semantic-success: #66ebb6;
-  --color-semantic-success-soft: #12362a;
-  --color-semantic-warning: #ffb876;
-  --color-semantic-warning-soft: #3a2614;
-  --color-semantic-danger: #ffa1ae;
-  --color-semantic-danger-soft: #3e1922;
-  --color-semantic-info-purple: #b7ddff;
-  --color-semantic-info-purple-soft: #252048;
+  --color-semantic-success: #4ade80;
+  --color-semantic-success-soft: #123322;
+  --color-semantic-warning: #fbbf24;
+  --color-semantic-warning-soft: #362810;
+  --color-semantic-danger: #f87171;
+  --color-semantic-danger-soft: #3b181c;
+  --color-semantic-info-purple: #93b4ff;
+  --color-semantic-info-purple-soft: #1e2a4a;
 
   color-scheme: dark;
 }
@@ -98,12 +103,17 @@
 }
 
 html,
-body {
-  background-color: var(--color-bg-canvas);
+body,
+#root {
+  background: var(--color-bg-canvas);
+  height: 100dvh;
   color: var(--color-text-primary);
   font-family: var(--font-latin);
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
   margin: 0;
+  padding: 0;
+  overflow-x: hidden;
 }
 
 .lang-si,
@@ -121,11 +131,7 @@ body {
 }
 
 .brand-header-gradient {
-  background: linear-gradient(
-    135deg,
-    var(--color-bg-header-top) 0%,
-    var(--color-bg-header-bottom) 100%
-  );
+  background: linear-gradient(135deg, #3b5bfd 0%, #2442d8 100%);
 }
 
 /* WCAG AA visible focus ring */

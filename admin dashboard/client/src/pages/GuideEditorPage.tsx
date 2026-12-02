@@ -447,7 +447,7 @@ export function GuideEditorPage() {
     (guide.lifecycle.created_by || '').trim().toLowerCase() === actor.name.trim().toLowerCase();
 
   return (
-    <div className="flex h-[calc(100vh-0px)] flex-col overflow-hidden bg-[var(--color-bg-canvas)]">
+    <div className="flex h-full flex-col overflow-hidden bg-[var(--color-bg-canvas)]">
       {/* Top Action Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-2.5">
         <div className="flex items-center gap-3 min-w-0">
@@ -591,10 +591,10 @@ export function GuideEditorPage() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => handleSelectLocale(tab.id)}
-                      className={`inline-flex items-center gap-2 rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'border-[var(--color-action-primary)] bg-[var(--color-action-primary-soft)] text-[var(--color-action-primary)]'
-                          : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-subtle)]'
+                          ? 'border-[#374151] dark:border-[#9CA3AF] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] font-semibold'
+                          : 'border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface)]'
                       }`}
                     >
                       <span>{tab.label}</span>
@@ -624,7 +624,7 @@ export function GuideEditorPage() {
                       },
                     }));
                   }}
-                  className="rounded-[10px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-xs font-semibold"
+                  className="rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-xs font-medium"
                 >
                   {LocaleStatusSchema.options.map((s) => (
                     <option key={s} value={s}>

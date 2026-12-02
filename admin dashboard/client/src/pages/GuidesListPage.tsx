@@ -94,7 +94,9 @@ export function GuidesListPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('nav.guides')}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
+          {t('nav.guides')}
+        </h1>
         <Button variant="primary" onClick={() => setNewModalOpen(true)}>
           <FilePlus2 className="h-4 w-4" strokeWidth={1.8} />
           {t('actions.createGuide')}
