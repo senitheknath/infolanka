@@ -1,4 +1,4 @@
-# Sri Lanka Government Information Center — Admin Dashboard (CMS)
+# TaproFind — Sri Lanka Government Information Center Admin Dashboard (CMS)
 
 A local, file-backed editorial studio for creating and verifying multilingual (**English**, **සිංහල**, **தமிழ்**) citizen guides without touching any JSON. Guides are information-only and saved directly as validated, pretty-printed UTF-8 JSON files inside `../data`.
 
