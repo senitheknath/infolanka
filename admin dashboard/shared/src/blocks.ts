@@ -1,4 +1,3 @@
-import { createId } from './ids';
 import type { BlockKind, BlockOrderItem, Guide } from './schemas/guide';
 
 export interface BlockTypeMeta {
@@ -185,24 +184,4 @@ export function resequenceGuideSteps(guide: Guide, order: BlockOrderItem[]): Gui
     steps: orderedSteps,
     block_order: order,
   };
-}
-
-export function createEmptyLocaleContent(
-  status: 'draft' | 'missing' = 'missing',
-): Guide['locales']['en-LK'] {
-  return {
-    status,
-    title: '',
-    summary: '',
-    eligibility: [],
-    outcome: '',
-    steps: {},
-    faqs: [],
-    common_mistakes: [],
-    search_terms: [],
-  };
-}
-
-export function createNewStepId(): string {
-  return createId('step');
 }

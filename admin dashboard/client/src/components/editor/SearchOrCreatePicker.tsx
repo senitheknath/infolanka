@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Edit3, Plus, Search, X } from 'lucide-react';
 import {
   ContactTypeSchema,
@@ -17,7 +17,7 @@ import { api, type WithUsage } from '../../api/client';
 import { useApp } from '../../contexts/appContextStore';
 import { Badge, Button, INPUT_CLASS, LABEL_CLASS, SideDrawer } from '../common/UiPrimitives';
 
-export type PickerEntityKind = 'contacts' | 'agencies' | 'documents' | 'sources' | 'guides';
+type PickerEntityKind = 'contacts' | 'agencies' | 'documents' | 'sources' | 'guides';
 
 interface SearchOrCreatePickerProps {
   kind: PickerEntityKind;
@@ -384,9 +384,18 @@ function SharedEntityDrawer({
     existingSrc?.retrieved_at ?? new Date().toISOString().slice(0, 10),
   );
 
-  // Sync when drawer opens with new props
-  useMemo(() => {
-    if (!open) return;
+  const initializedKeyRef = useRef<string | null>(null);
+
+  // Sync form fields once when the drawer opens for a given entity kind/id
+  useEffect(() => {
+    if (!open) {
+      initializedKeyRef.current = null;
+      return;
+    }
+    const initKey = `${kind}:${editingId ?? 'new'}:${initialQuery}`;
+    if (initializedKeyRef.current === initKey) return;
+    initializedKeyRef.current = initKey;
+
     if (kind === 'contacts') {
       const c = editingId ? contacts.find((x) => x.id === editingId) : undefined;
       setCtType(c?.type ?? 'phone');

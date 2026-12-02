@@ -1,6 +1,8 @@
 import { Outlet, RouterProvider, createBrowserRouter } from 'react-router-dom';
 import { SidebarLayout } from './components/layout/SidebarLayout';
 import { AppProvider } from './contexts/AppContext';
+import { AuthProvider } from './features/auth/AuthContext';
+import { AuthGate } from './features/auth/AuthGate';
 import { AgenciesPage } from './pages/AgenciesPage';
 import { ContactsPage } from './pages/ContactsPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -43,10 +45,12 @@ const router = createBrowserRouter([
 
 export function App() {
   return (
-    <AppProvider>
-      <RouterProvider router={router} />
-    </AppProvider>
+    <AuthProvider>
+      <AppProvider>
+        <AuthGate>
+          <RouterProvider router={router} />
+        </AuthGate>
+      </AppProvider>
+    </AuthProvider>
   );
 }
-
-export default App;

@@ -15,7 +15,6 @@ export interface ToastItem {
 
 export interface AppContextValue {
   actor: ActorIdentity;
-  setActor: (actor: ActorIdentity) => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   uiLang: UiLang;
@@ -30,14 +29,6 @@ export interface AppContextValue {
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);
-
-export const PRESET_ACTORS: Array<{ label: string; actor: ActorIdentity }> = [
-  { label: 'Officer A (Author)', actor: { name: 'Officer A', role: 'author' } },
-  { label: 'Officer B (Reviewer)', actor: { name: 'Officer B', role: 'reviewer' } },
-  { label: 'Officer C (Publisher)', actor: { name: 'Officer C', role: 'publisher' } },
-  { label: 'Chief Editor (Admin)', actor: { name: 'Chief Editor', role: 'admin' } },
-  { label: 'Super Admin (Super Admin)', actor: { name: 'Super Admin', role: 'super_admin' } },
-];
 
 export function useApp(): AppContextValue {
   const ctx = useContext(AppContext);

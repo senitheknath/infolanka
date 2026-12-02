@@ -67,4 +67,12 @@ describe('markdownCodec', () => {
 
     expect(md).toBe('Open [portal](https://example.org)\n\n> [!INFO] Bring photocopies.');
   });
+
+  it('preserves query parameters with & without double-escaping hrefs', () => {
+    const md = 'Fill [the form](https://gov.lk/form?service=nic&lang=si) & bring **ID**.';
+    const html = markdownToEditorHtml(md);
+    expect(html).toContain('href="https://gov.lk/form?service=nic&amp;lang=si"');
+    expect(html).not.toContain('&amp;amp;');
+    expect(html).toContain('&amp; bring <strong>ID</strong>.');
+  });
 });

@@ -12,7 +12,7 @@ import {
 const tempDirs: string[] = [];
 
 async function makeTempDir(): Promise<string> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'infolanka-fs-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'taprofind-fs-'));
   tempDirs.push(dir);
   return dir;
 }

@@ -223,30 +223,38 @@ export function RichTextField({
       </div>
 
       {linkPromptOpen && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] px-3 py-2">
-          <input
-            type="url"
-            value={linkUrl}
-            onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://gov.lk"
-            aria-label={t('fields.link')}
-            className="flex-1 rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-xs"
-          />
-          <button
-            type="button"
-            onClick={applyLink}
-            disabled={Boolean(linkUrl.trim()) && !isSafeUrl(linkUrl.trim())}
-            className="rounded-[8px] bg-[var(--color-action-primary)] px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
-          >
-            {t('actions.apply')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setLinkPromptOpen(false)}
-            className="text-xs text-[var(--color-text-secondary)] cursor-pointer"
-          >
-            {t('actions.cancel')}
-          </button>
+        <div className="space-y-1 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="url"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://gov.lk"
+              aria-label={t('fields.link')}
+              aria-invalid={Boolean(linkUrl.trim()) && !isSafeUrl(linkUrl.trim())}
+              className="flex-1 rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-xs"
+            />
+            <button
+              type="button"
+              onClick={applyLink}
+              disabled={Boolean(linkUrl.trim()) && !isSafeUrl(linkUrl.trim())}
+              className="rounded-[8px] bg-[var(--color-action-primary)] px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+            >
+              {t('actions.apply')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setLinkPromptOpen(false)}
+              className="text-xs text-[var(--color-text-secondary)] cursor-pointer"
+            >
+              {t('actions.cancel')}
+            </button>
+          </div>
+          {Boolean(linkUrl.trim()) && !isSafeUrl(linkUrl.trim()) && (
+            <p className="text-[11px] font-medium text-[var(--color-semantic-danger)]">
+              Enter a valid http://, https://, mailto:, or tel: URL.
+            </p>
+          )}
         </div>
       )}
 

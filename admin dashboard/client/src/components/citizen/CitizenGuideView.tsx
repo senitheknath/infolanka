@@ -367,6 +367,14 @@ export function CitizenGuideView({
       ? { items: curLoc.faqs, isFallback: false }
       : { items: enLoc.faqs, isFallback: locale !== 'en-LK' && enLoc.faqs.length > 0 };
 
+  const commonMistakesList =
+    curLoc.common_mistakes.length > 0
+      ? { items: curLoc.common_mistakes, isFallback: false }
+      : {
+          items: enLoc.common_mistakes,
+          isFallback: locale !== 'en-LK' && enLoc.common_mistakes.length > 0,
+        };
+
   // Full Interactive Guide Page Mode
   return (
     <div className={`min-h-full bg-[var(--color-bg-canvas)] pb-8 ${langClass}`} lang={locale}>
@@ -683,6 +691,11 @@ export function CitizenGuideView({
                         {sTitle.text || `${tCitizen('citizen.stepLabel')} ${step.order}`}
                         <FallbackBadge show={sTitle.isFallback} label={ui.enFallback} />
                       </h3>
+                      {step.applies_when?.trim() && (
+                        <p className="mt-1 inline-flex items-center rounded-full bg-[var(--color-bg-surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)]">
+                          {tCitizen('citizen.appliesWhen')}: {step.applies_when.trim()}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <button
@@ -829,6 +842,33 @@ export function CitizenGuideView({
             );
           })}
         </section>
+
+        {/* Common Mistakes */}
+        {commonMistakesList.items.length > 0 && (
+          <section className="rounded-[12px] border border-[var(--color-semantic-warning)]/40 bg-[var(--color-bg-surface)] p-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle
+                className="h-4 w-4 text-[var(--color-semantic-warning)]"
+                strokeWidth={1.8}
+              />
+              <h2 className="text-sm font-bold text-[var(--color-text-primary)]">
+                {tCitizen('fields.commonMistakes')}
+                <FallbackBadge show={commonMistakesList.isFallback} label={ui.enFallback} />
+              </h2>
+            </div>
+            <ul className="mt-2.5 space-y-1.5 text-sm text-[var(--color-text-secondary)]">
+              {commonMistakesList.items.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <AlertTriangle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-semantic-warning)]"
+                    strokeWidth={1.8}
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Official Fees */}
         {guide.costs.length > 0 && (

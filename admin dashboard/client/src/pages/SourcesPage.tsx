@@ -105,15 +105,23 @@ export function SourcesPage() {
 
   const toggleArchive = async (s: WithUsage<SourceRef>) => {
     const nextArchived = s.status !== 'archived';
-    await api.updateSource(s.id, {
-      ...s,
-      status: nextArchived ? 'archived' : 'active',
-    });
-    notify({
-      tone: 'success',
-      title: nextArchived ? t('msg.sourceArchived') : t('msg.sourceRestored'),
-    });
-    load();
+    try {
+      await api.updateSource(s.id, {
+        ...s,
+        status: nextArchived ? 'archived' : 'active',
+      });
+      notify({
+        tone: 'success',
+        title: nextArchived ? t('msg.sourceArchived') : t('msg.sourceRestored'),
+      });
+      load();
+    } catch (err) {
+      notify({
+        tone: 'error',
+        title: t('msg.updateFailed', { item: t('fields.source').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
+      });
+    }
   };
 
   const confirmDelete = async () => {

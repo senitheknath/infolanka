@@ -1,17 +1,11 @@
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApp } from '../app';
+import { FileStorage } from '../storage';
+import { createAuthenticatedTestApp, createTestGuideFixture, loginAs } from './testHelpers';
 
 const tempDirs: string[] = [];
-
-async function setupTestApp() {
-  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'infolanka-api-'));
-  tempDirs.push(dataDir);
-  return { dataDir, ...createApp({ dataRoot: dataDir }) };
-}
 
 afterEach(async () => {
   while (tempDirs.length > 0) {
@@ -21,80 +15,111 @@ afterEach(async () => {
 });
 
 describe('API & Storage integration', () => {
-  it('initializes folders, seed data, and index.json on first run', async () => {
-    const { app, dataDir } = await setupTestApp();
+  it('initializes empty folders and empty index.json on first run without seeding sample data', async () => {
+    const { app, dataDir } = await createAuthenticatedTestApp(tempDirs);
     const health = await request(app).get('/api/health');
     expect(health.status).toBe(200);
     expect(health.body.ok).toBe(true);
     expect(health.body.counts).toEqual({
-      guides: 1,
-      contacts: 3,
-      agencies: 2,
-      documents: 3,
-      sources: 1,
+      guides: 0,
+      contacts: 0,
+      agencies: 0,
+      documents: 0,
+      sources: 0,
     });
 
     const indexRaw = await fs.readFile(path.join(dataDir, 'index.json'), 'utf8');
-    const index = JSON.parse(indexRaw) as Array<{ slug: string }>;
-    expect(index[0].slug).toBe('replace-lost-national-id');
+    expect(JSON.parse(indexRaw)).toEqual([]);
+
+    for (const dir of [
+      'guides',
+      'contacts',
+      'agencies',
+      'documents',
+      'sources',
+      'media',
+      '_versions',
+      '_trash',
+    ]) {
+      const entries = await fs.readdir(path.join(dataDir, dir));
+      expect(entries).toEqual([]);
+    }
+
+    // Re-initializing an already-empty workspace must never inject sample records
+    const freshStorage = new FileStorage(dataDir);
+    await Promise.all([freshStorage.ensureInitialized(), freshStorage.ensureInitialized()]);
+    expect(await freshStorage.listGuides()).toEqual([]);
+    expect(await freshStorage.getIndex()).toEqual([]);
+  });
+
+  it('preserves every activity entry during concurrent recordActivity calls', async () => {
+    const { dataDir, storage } = await createAuthenticatedTestApp(tempDirs);
+    await storage.ensureInitialized();
+    await Promise.all(
+      Array.from({ length: 8 }, (_, idx) =>
+        storage.recordActivity({
+          action: 'created',
+          entity_type: 'contact',
+          entity_id: `ct_concurrent_${idx}`,
+          title: `Contact ${idx}`,
+          detail: `contacts/ct_${idx}.json`,
+          uploaded_by: 'Concurrency Tester',
+          role: 'admin',
+        }),
+      ),
+    );
+    const freshStorage = new FileStorage(dataDir);
+    expect(await freshStorage.listActivity()).toHaveLength(8);
   });
 
   it('prevents deleting shared items in use and rejects self-approval / locked slug changes', async () => {
-    const { app } = await setupTestApp();
+    const { app } = await createAuthenticatedTestApp(tempDirs);
+    const adminAgent = await loginAs(app, 'admin_test', 'fixture-pass-admin');
+    const authorRevAgent = await loginAs(app, 'author_rev', 'fixture-pass-rev');
+    await createTestGuideFixture(authorRevAgent, 'Test Author');
 
-    const contactsRes = await request(app).get('/api/contacts');
+    const contactsRes = await adminAgent.get('/api/contacts');
     const firstContact = contactsRes.body.items[0];
     expect(firstContact.used_in_count).toBeGreaterThan(0);
 
-    const delRes = await request(app).delete(`/api/contacts/${firstContact.id}`);
+    const delRes = await adminAgent.delete(`/api/contacts/${firstContact.id}`);
     expect(delRes.status).toBe(409);
     expect(delRes.body.error).toBe('ITEM_IN_USE');
 
-    // Attempt self-approval as Sample Seeder (reviewer) -> 403
-    const approveSelf = await request(app)
-      .post('/api/guides/replace-lost-national-id/approve')
-      .set('x-actor-name', 'Sample Seeder')
-      .set('x-actor-role', 'reviewer');
+    // Attempt self-approval as Test Author (reviewer) -> 403
+    const approveSelf = await authorRevAgent.post('/api/guides/replace-lost-national-id/approve');
     expect(approveSelf.status).toBe(403);
 
     // Super Admin can approve even their own guide -> 200
-    const approveSuper = await request(app)
-      .post('/api/guides/replace-lost-national-id/approve')
-      .set('x-actor-name', 'Sample Seeder')
-      .set('x-actor-role', 'super_admin');
+    const authorSuperAgent = await loginAs(app, 'author_super', 'fixture-pass-super');
+    const approveSuper = await authorSuperAgent.post('/api/guides/replace-lost-national-id/approve');
     expect(approveSuper.status).toBe(200);
     expect(approveSuper.body.guide.lifecycle.status).toBe('approved');
     expect(Array.isArray(approveSuper.body.versions)).toBe(true);
 
     // Approve as different reviewer -> 200
-    const approveOther = await request(app)
-      .post('/api/guides/replace-lost-national-id/approve')
-      .set('x-actor-name', 'Reviewer B')
-      .set('x-actor-role', 'reviewer');
+    const reviewerBAgent = await loginAs(app, 'reviewer_b', 'fixture-pass-revb');
+    const approveOther = await reviewerBAgent.post('/api/guides/replace-lost-national-id/approve');
     expect(approveOther.status).toBe(200);
     expect(approveOther.body.guide.lifecycle.status).toBe('approved');
 
     // Publish as publisher -> 200 and writes _versions snapshot
-    const publishRes = await request(app)
-      .post('/api/guides/replace-lost-national-id/publish')
-      .set('x-actor-name', 'Publisher C')
-      .set('x-actor-role', 'publisher');
+    const publisherAgent = await loginAs(app, 'publisher_c', 'fixture-pass-pub');
+    const publishRes = await publisherAgent.post('/api/guides/replace-lost-national-id/publish');
     expect(publishRes.status).toBe(200);
     expect(publishRes.body.guide.lifecycle.status).toBe('published');
     expect(publishRes.body.versions.length).toBeGreaterThanOrEqual(1);
 
     // Try mutating slug of published guide -> 400 SLUG_LOCKED
-    const badRename = await request(app)
-      .put('/api/guides/replace-lost-national-id')
-      .send({
-        guide: { ...publishRes.body.guide, slug: 'different-slug' },
-        expected_revision: publishRes.body.revision,
-      });
+    const badRename = await publisherAgent.put('/api/guides/replace-lost-national-id').send({
+      guide: { ...publishRes.body.guide, slug: 'different-slug' },
+      expected_revision: publishRes.body.revision,
+    });
     expect(badRename.status).toBe(400);
     expect(badRename.body.error).toBe('SLUG_LOCKED');
 
     // Stale revision triggers 409 conflict
-    const conflict = await request(app).put('/api/guides/replace-lost-national-id').send({
+    const conflict = await publisherAgent.put('/api/guides/replace-lost-national-id').send({
       guide: publishRes.body.guide,
       expected_revision: 'stale-rev',
     });
@@ -103,19 +128,24 @@ describe('API & Storage integration', () => {
   });
 
   it('supports search across Unicode locales, reports generation, and safe PNG media upload', async () => {
-    const { app } = await setupTestApp();
+    const { app } = await createAuthenticatedTestApp(tempDirs);
+    const mediaAgent = await loginAs(app, 'officer_media', 'fixture-pass-med');
+    await createTestGuideFixture(mediaAgent, 'Officer Media');
 
-    const searchSi = await request(app).get(`/api/search?q=${encodeURIComponent('හැඳුනුම්පත')}`);
+    const searchSi = await mediaAgent.get(`/api/search?q=${encodeURIComponent('හැඳුනුම්පත')}`);
     expect(searchSi.status).toBe(200);
     expect(searchSi.body.results.guides.length).toBe(1);
 
-    const reportsRes = await request(app).get('/api/reports');
+    const reportsRes = await mediaAgent.get('/api/reports');
     expect(reportsRes.status).toBe(200);
     expect(reportsRes.body.unverified_guides.length).toBe(1);
-    expect(reportsRes.body.uploads_activity).toEqual([]);
+    const uploadedBefore = reportsRes.body.uploads_activity.filter(
+      (entry: { action: string }) => entry.action === 'uploaded',
+    );
+    expect(uploadedBefore).toEqual([]);
 
     // Reject spoofed non-image PNG upload
-    const badUpload = await request(app)
+    const badUpload = await mediaAgent
       .post('/api/media')
       .attach('file', Buffer.from('not-a-real-png'), {
         filename: 'evil.png',
@@ -129,10 +159,8 @@ describe('API & Storage integration', () => {
       '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000000020001e221bc330000000049454e44ae426082',
       'hex',
     );
-    const okUpload = await request(app)
+    const okUpload = await mediaAgent
       .post('/api/media')
-      .set('x-actor-name', 'Officer Media')
-      .set('x-actor-role', 'publisher')
       .attach('file', validPng, {
         filename: 'Sample Photo!!.png',
         contentType: 'image/png',
@@ -140,10 +168,13 @@ describe('API & Storage integration', () => {
     expect(okUpload.status).toBe(201);
     expect(okUpload.body.asset).toMatch(/^media\/sample-photo-.*\.png$/);
 
-    const reportsAfter = await request(app).get('/api/reports');
+    const reportsAfter = await mediaAgent.get('/api/reports');
     expect(reportsAfter.status).toBe(200);
-    expect(reportsAfter.body.uploads_activity).toHaveLength(1);
-    expect(reportsAfter.body.uploads_activity[0]).toMatchObject({
+    const uploadedAfter = reportsAfter.body.uploads_activity.filter(
+      (entry: { action: string }) => entry.action === 'uploaded',
+    );
+    expect(uploadedAfter).toHaveLength(1);
+    expect(uploadedAfter[0]).toMatchObject({
       action: 'uploaded',
       entity_type: 'media',
       title: 'Sample Photo!!.png',
@@ -153,21 +184,20 @@ describe('API & Storage integration', () => {
   });
 
   it('permanently deletes items when ?permanent=true, unlinks guide references, and logs deleted activity', async () => {
-    const { app, dataDir } = await setupTestApp();
+    const { app, dataDir } = await createAuthenticatedTestApp(tempDirs);
+    const cleanAgent = await loginAs(app, 'officer_clean', 'fixture-pass-cln');
+    await createTestGuideFixture(cleanAgent, 'Officer Clean');
 
-    const docsRes = await request(app).get('/api/documents');
+    const docsRes = await cleanAgent.get('/api/documents');
     const firstDoc = docsRes.body.items[0];
     expect(firstDoc.used_in_count).toBeGreaterThan(0);
 
     // Default DELETE still blocks referenced items with 409
-    const blockedDel = await request(app).delete(`/api/documents/${firstDoc.id}`);
+    const blockedDel = await cleanAgent.delete(`/api/documents/${firstDoc.id}`);
     expect(blockedDel.status).toBe(409);
 
     // Permanent DELETE removes JSON permanently and unlinks guide references
-    const permDocDel = await request(app)
-      .delete(`/api/documents/${firstDoc.id}?permanent=true`)
-      .set('x-actor-name', 'Officer Clean')
-      .set('x-actor-role', 'admin');
+    const permDocDel = await cleanAgent.delete(`/api/documents/${firstDoc.id}?permanent=true`);
     expect(permDocDel.status).toBe(200);
     expect(permDocDel.body.permanently_deleted).toBe(`documents/${firstDoc.id}.json`);
 
@@ -179,7 +209,7 @@ describe('API & Storage integration', () => {
     const trashDocEntries = await fs.readdir(trashDocsDir).catch(() => []);
     expect(trashDocEntries).toEqual([]);
 
-    const guideAfterDocDel = await request(app).get('/api/guides/replace-lost-national-id');
+    const guideAfterDocDel = await cleanAgent.get('/api/guides/replace-lost-national-id');
     expect(guideAfterDocDel.status).toBe(200);
     expect(
       guideAfterDocDel.body.guide.documents.some(
@@ -188,10 +218,9 @@ describe('API & Storage integration', () => {
     ).toBe(false);
 
     // Permanent guide delete removes guide JSON, _versions dir, and index entry
-    const permGuideDel = await request(app)
-      .delete('/api/guides/replace-lost-national-id?permanent=true')
-      .set('x-actor-name', 'Officer Clean')
-      .set('x-actor-role', 'admin');
+    const permGuideDel = await cleanAgent.delete(
+      '/api/guides/replace-lost-national-id?permanent=true',
+    );
     expect(permGuideDel.status).toBe(200);
     expect(permGuideDel.body.permanently_deleted).toBe('replace-lost-national-id');
 
@@ -202,10 +231,10 @@ describe('API & Storage integration', () => {
       fs.access(path.join(dataDir, '_versions', guideAfterDocDel.body.guide.id)),
     ).rejects.toThrow();
 
-    const guidesAfter = await request(app).get('/api/guides');
+    const guidesAfter = await cleanAgent.get('/api/guides');
     expect(guidesAfter.body.items).toEqual([]);
 
-    const reportsRes = await request(app).get('/api/reports');
+    const reportsRes = await cleanAgent.get('/api/reports');
     const deletedEntries = reportsRes.body.uploads_activity.filter(
       (entry: { action: string }) => entry.action === 'deleted',
     );

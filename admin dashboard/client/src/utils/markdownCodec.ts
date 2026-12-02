@@ -1,14 +1,14 @@
-import { sanitizeMarkdown } from '@shared/index';
+import { isSafeUrl, sanitizeMarkdown } from '@shared/index';
 
-export interface MarkdownParagraph {
+interface MarkdownParagraph {
   type: 'paragraph';
   text: string;
 }
-export interface MarkdownList {
+interface MarkdownList {
   type: 'ul' | 'ol';
   items: string[];
 }
-export interface MarkdownCallout {
+interface MarkdownCallout {
   type: 'callout';
   variant: 'info' | 'warning' | 'quote';
   text: string;
@@ -101,18 +101,38 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function inlineMarkdownToHtml(text: string): string {
+function formatPlainInline(text: string): string {
   let out = escapeHtml(text);
-  // Links: [label](url)
-  out = out.replace(
-    /\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)/g,
-    (_m, label: string, url: string) =>
-      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`,
-  );
   // Bold: **text**
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   // Italic: *text*
   out = out.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
+  return out;
+}
+
+function inlineMarkdownToHtml(text: string): string {
+  const linkRegex = /\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)/g;
+  let out = '';
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = linkRegex.exec(text)) !== null) {
+    if (match.index > lastIdx) {
+      out += formatPlainInline(text.slice(lastIdx, match.index));
+    }
+    const label = match[1];
+    const url = match[2];
+    if (isSafeUrl(url)) {
+      out += `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${formatPlainInline(label)}</a>`;
+    } else {
+      out += formatPlainInline(label);
+    }
+    lastIdx = linkRegex.lastIndex;
+  }
+
+  if (lastIdx < text.length) {
+    out += formatPlainInline(text.slice(lastIdx));
+  }
   return out;
 }
 

@@ -40,13 +40,10 @@ export interface ActorIdentity {
   role: UserRole;
 }
 
-let currentActor: ActorIdentity = {
-  name: 'Officer A',
-  role: 'admin',
-};
+let onUnauthorizedHandler: (() => void) | null = null;
 
-export function setApiActor(actor: ActorIdentity): void {
-  currentActor = actor;
+export function setOnUnauthorized(handler: (() => void) | null): void {
+  onUnauthorizedHandler = handler;
 }
 
 async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
@@ -54,20 +51,35 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   if (!(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  headers.set('X-Actor-Name', currentActor.name);
-  headers.set('X-Actor-Role', currentActor.role);
 
-  const response = await fetch(url, { ...init, headers });
+  const response = await fetch(url, {
+    credentials: 'same-origin',
+    ...init,
+    headers,
+  });
   const text = await response.text();
   const payload = text ? (JSON.parse(text) as Record<string, unknown>) : {};
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      url !== '/api/auth/login' &&
+      url !== '/api/auth/me' &&
+      onUnauthorizedHandler
+    ) {
+      onUnauthorizedHandler();
+    }
+    const details =
+      payload.details ??
+      (typeof payload.retry_after_minutes === 'number'
+        ? { retry_after_minutes: payload.retry_after_minutes }
+        : undefined);
     throw new ApiError(
       response.status,
       typeof payload.error === 'string' ? payload.error : 'API_ERROR',
       typeof payload.message === 'string' ? payload.message : `Request failed (${response.status})`,
       Array.isArray(payload.fieldErrors) ? (payload.fieldErrors as FieldIssue[]) : undefined,
-      payload.details,
+      details,
     );
   }
   return payload as T;
@@ -189,6 +201,19 @@ export interface ReportsResponse {
 }
 
 export const api = {
+  authMe: () => apiFetch<ActorIdentity>('/api/auth/me'),
+
+  authLogin: (username: string, password: string) =>
+    apiFetch<ActorIdentity>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+
+  authLogout: () =>
+    apiFetch<{ ok: boolean }>('/api/auth/logout', {
+      method: 'POST',
+    }),
+
   health: () =>
     apiFetch<{
       ok: boolean;

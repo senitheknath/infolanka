@@ -9,6 +9,7 @@ import {
   Home,
   Image as ImageIcon,
   Link2,
+  LogOut,
   Menu,
   Phone,
   Search,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../contexts/appContextStore';
+import { useAuth } from '../../features/auth/authContextStore';
 import { BrandLogo } from '../common/BrandLogo';
 import { ToastViewport } from '../common/UiPrimitives';
 import { GlobalSearchModal } from './GlobalSearchModal';
@@ -35,6 +37,7 @@ const NAV_ITEMS = [
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const { actor, setSearchOpen, t, isOnline } = useApp();
+  const { logout } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navContent = (
@@ -87,7 +90,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         })}
       </nav>
 
-      <div className="border-t border-[var(--color-border-subtle)] p-3">
+      <div className="space-y-2 border-t border-[var(--color-border-subtle)] p-3">
         <NavLink
           to="/settings"
           onClick={() => setMobileNavOpen(false)}
@@ -105,6 +108,18 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             {actor.role.replace('_', ' ')}
           </span>
         </NavLink>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMobileNavOpen(false);
+            void logout();
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer"
+        >
+          <LogOut className="h-4 w-4" strokeWidth={1.75} />
+          <span>{t('auth.signOut')}</span>
+        </button>
       </div>
     </div>
   );

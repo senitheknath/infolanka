@@ -14,7 +14,7 @@ export function localeCodeToUiLang(locale: LocaleCode): UiLang {
 }
 
 const en = {
-  'app.name': 'TaproFind',
+  'app.name': 'Taprofind',
   'app.quickSearch': 'Quick search',
   'app.roleLabel': 'Role',
   'app.skipToContent': 'Skip to main content',
@@ -34,9 +34,7 @@ const en = {
   'nav.reports': 'Reports',
   'nav.settings': 'Settings',
   'actions.create': 'Create',
-  'actions.add': 'Add',
   'actions.edit': 'Edit',
-  'actions.save': 'Save',
   'actions.saveDraft': 'Save draft',
   'actions.delete': 'Delete',
   'actions.remove': 'Remove',
@@ -45,37 +43,20 @@ const en = {
   'actions.duplicate': 'Duplicate',
   'actions.search': 'Search',
   'actions.filter': 'Filter',
-  'actions.sort': 'Sort',
-  'actions.clear': 'Clear',
   'actions.clearFilters': 'Clear filters',
-  'actions.reset': 'Reset',
   'actions.cancel': 'Cancel',
   'actions.close': 'Close',
-  'actions.back': 'Back',
-  'actions.next': 'Next',
-  'actions.continue': 'Continue',
-  'actions.preview': 'Preview',
-  'actions.publish': 'Publish',
   'actions.publishGuide': 'Publish',
   'actions.republish': 'Republish',
-  'actions.unpublish': 'Unpublish',
-  'actions.export': 'Export',
-  'actions.import': 'Import',
-  'actions.upload': 'Upload',
   'actions.uploadImage': 'Upload image',
-  'actions.download': 'Download',
   'actions.copy': 'Copy',
   'actions.copied': 'Copied',
-  'actions.share': 'Share',
   'actions.refresh': 'Refresh',
-  'actions.retry': 'Retry',
   'actions.undo': 'Undo',
-  'actions.confirm': 'Confirm',
   'actions.stay': 'Stay',
   'actions.leave': 'Leave',
   'actions.apply': 'Apply',
   'actions.createGuide': 'Create guide',
-  'actions.newFromTemplate': 'New from template',
   'actions.browseGuides': 'Browse guides',
   'actions.openEditor': 'Edit',
   'actions.addContact': 'Add contact',
@@ -119,7 +100,6 @@ const en = {
   'status.unverified': 'Unverified',
   'status.outdated': 'Outdated',
   'status.missing': 'Missing',
-  'states.loading': 'Loading',
   'states.loadingGuides': 'Loading guides',
   'states.loadingDocuments': 'Loading documents',
   'states.loadingContacts': 'Loading contacts',
@@ -135,37 +115,28 @@ const en = {
   'states.uploading': 'Uploading',
   'states.creating': 'Creating',
   'states.restoring': 'Restoring',
-  'states.saved': 'Saved',
   'states.savedJustNow': 'Saved',
   'states.savedAgoSec': 'Saved {count}s ago',
   'states.savedAgoMin': 'Saved {count}m ago',
   'states.unsavedAuto': 'Saving changes',
   'states.unsavedPublished': 'Unsaved edits',
   'states.upToDate': 'Saved',
-  'states.failed': 'Failed',
   'states.noResults': 'No results',
   'states.noResultsFor': "No results for '{query}'",
-  'states.offline': 'Offline',
-  'states.connected': 'Connected',
   'fields.title': 'Title',
   'fields.summary': 'Summary',
-  'fields.description': 'Description',
   'fields.category': 'Category',
   'fields.type': 'Type',
   'fields.language': 'Language',
-  'fields.status': 'Status',
   'fields.owner': 'Owner',
-  'fields.created': 'Created',
   'fields.lastUpdated': 'Last updated',
   'fields.lastVerified': 'Last verified',
   'fields.nextReview': 'Next review',
-  'fields.version': 'Version',
   'fields.slug': 'Slug',
   'fields.source': 'Source',
   'fields.link': 'Link',
   'fields.phone': 'Phone',
   'fields.email': 'Email',
-  'fields.address': 'Address',
   'fields.openingHours': 'Opening hours',
   'fields.fee': 'Fee',
   'fields.duration': 'Duration',
@@ -194,10 +165,6 @@ const en = {
   'fields.appearance': 'Appearance',
   'fields.officerName': 'Name',
   'fields.assignedRole': 'Role',
-  'fields.author': 'Owner',
-  'fields.hotline': 'Phone hotline',
-  'fields.website': 'Official link',
-  'fields.retrievedDate': 'Last verified',
   'fields.none': 'None',
   'fields.nameEn': 'Name (English)',
   'fields.nameSi': 'Name (Sinhala)',
@@ -213,7 +180,6 @@ const en = {
   'fields.addressSi': 'Address (Sinhala)',
   'fields.addressTa': 'Address (Tamil)',
   'fields.contactValue': 'Phone or link',
-  'fields.url': 'Link',
   'confirm.deleteTitle': 'Delete {item}?',
   'confirm.deleteBody': "This can't be undone.",
   'confirm.deleteInUseBody': "Can't be undone. Removed from {count} guide(s).",
@@ -425,6 +391,7 @@ const en = {
   'citizen.categoryServices': '{category} services',
   'citizen.searchCardHeading': 'Search card preview',
   'citizen.summaryPlaceholder': 'Guide summary appears here',
+  'citizen.appliesWhen': 'Applies when',
   'template.apply': 'Apply',
   'template.renew': 'Renew',
   'template.replace': 'Replace',
@@ -440,12 +407,23 @@ const en = {
   'editor.moreOptions': 'More options',
   'editor.dragBlock': 'Reorder',
   'editor.toggleNotes': 'Notes',
+  'auth.signIn': 'Sign in',
+  'auth.signingIn': 'Signing in',
+  'auth.signOut': 'Sign out',
+  'auth.username': 'Username',
+  'auth.password': 'Password',
+  'auth.showPassword': 'Show password',
+  'auth.hidePassword': 'Hide password',
+  'auth.invalidCredentials': 'Incorrect username or password',
+  'auth.rateLimited': 'Too many attempts. Try again in {count} minutes',
+  'auth.rateLimitedOne': 'Too many attempts. Try again in 1 minute',
+  'auth.sessionExpired': 'Session expired',
 } as const;
 
 export type TranslationKey = keyof typeof en;
 
 const si: Record<TranslationKey, string> = {
-  'app.name': 'TaproFind',
+  'app.name': 'Taprofind',
   'app.quickSearch': 'ඉක්මන් සෙවුම',
   'app.roleLabel': 'භූමිකාව',
   'app.skipToContent': 'ප්‍රධාන අන්තර්ගතයට යන්න',
@@ -465,9 +443,7 @@ const si: Record<TranslationKey, string> = {
   'nav.reports': 'වාර්තා',
   'nav.settings': 'සැකසුම්',
   'actions.create': 'සාදන්න',
-  'actions.add': 'එක් කරන්න',
   'actions.edit': 'සංස්කරණය',
-  'actions.save': 'සුරකින්න',
   'actions.saveDraft': 'කෙටුම්පත සුරකින්න',
   'actions.delete': 'මකන්න',
   'actions.remove': 'ඉවත් කරන්න',
@@ -476,37 +452,20 @@ const si: Record<TranslationKey, string> = {
   'actions.duplicate': 'පිටපත් කරන්න',
   'actions.search': 'සොයන්න',
   'actions.filter': 'පෙරහන්',
-  'actions.sort': 'පෙළගස්වන්න',
-  'actions.clear': 'මකා දමන්න',
   'actions.clearFilters': 'පෙරහන් ඉවත් කරන්න',
-  'actions.reset': 'යළි සකසන්න',
   'actions.cancel': 'අවලංගු කරන්න',
   'actions.close': 'වසන්න',
-  'actions.back': 'ආපසු',
-  'actions.next': 'ඊළඟ',
-  'actions.continue': 'ඉදිරියට',
-  'actions.preview': 'පෙරදසුන',
-  'actions.publish': 'පළ කරන්න',
   'actions.publishGuide': 'පළ කරන්න', // needs review
   'actions.republish': 'නැවත පළ කරන්න',
-  'actions.unpublish': 'පළ කිරීම ඉවත් කරන්න',
-  'actions.export': 'නිර්යාත කරන්න',
-  'actions.import': 'ආයාත කරන්න',
-  'actions.upload': 'උඩුගත කරන්න',
   'actions.uploadImage': 'රූපය උඩුගත කරන්න',
-  'actions.download': 'බාගත කරන්න',
   'actions.copy': 'පිටපත් කරන්න',
   'actions.copied': 'පිටපත් විය',
-  'actions.share': 'බෙදාගන්න',
   'actions.refresh': 'නැවුම් කරන්න',
-  'actions.retry': 'නැවත උත්සාහ කරන්න',
   'actions.undo': 'අවලංගු කරන්න',
-  'actions.confirm': 'තහවුරු කරන්න',
   'actions.stay': 'රැඳී සිටින්න',
   'actions.leave': 'පිටවන්න',
   'actions.apply': 'යොදන්න',
   'actions.createGuide': 'මාර්ගෝපදේශය සාදන්න',
-  'actions.newFromTemplate': 'අච්චුවෙන් නව එකක්',
   'actions.browseGuides': 'මාර්ගෝපදේශ බලන්න',
   'actions.openEditor': 'සංස්කරණය', // needs review
   'actions.addContact': 'සම්බන්ධතාව එක් කරන්න',
@@ -550,7 +509,6 @@ const si: Record<TranslationKey, string> = {
   'status.unverified': 'තහවුරු නැත',
   'status.outdated': 'පැරණියි',
   'status.missing': 'නොමැත',
-  'states.loading': 'පූරණය වෙමින්',
   'states.loadingGuides': 'මාර්ගෝපදේශ පූරණය වෙමින්',
   'states.loadingDocuments': 'ලේඛන පූරණය වෙමින්',
   'states.loadingContacts': 'සම්බන්ධතා පූරණය වෙමින්',
@@ -566,37 +524,28 @@ const si: Record<TranslationKey, string> = {
   'states.uploading': 'උඩුගත වෙමින්',
   'states.creating': 'සාදමින්',
   'states.restoring': 'ප්‍රතිසාධනය වෙමින්',
-  'states.saved': 'සුරකින ලදී',
   'states.savedJustNow': 'සුරකින ලදී',
   'states.savedAgoSec': 'තත්පර {count}කට පෙර සුරැකුණි',
   'states.savedAgoMin': 'මිනිත්තු {count}කට පෙර සුරැකුණි',
   'states.unsavedAuto': 'වෙනස්කම් සුරකිමින්',
   'states.unsavedPublished': 'සුරැකි නැති වෙනස්කම්', // needs review
   'states.upToDate': 'සුරකින ලදී',
-  'states.failed': 'අසාර්ථකයි',
   'states.noResults': 'ප්‍රතිඵල නොමැත',
   'states.noResultsFor': "'{query}' සඳහා ප්‍රතිඵල නොමැත",
-  'states.offline': 'නොබැඳි',
-  'states.connected': 'සම්බන්ධයි',
   'fields.title': 'මාතෘකාව',
   'fields.summary': 'සාරාංශය',
-  'fields.description': 'විස්තරය',
   'fields.category': 'ප්‍රවර්ගය',
   'fields.type': 'වර්ගය',
   'fields.language': 'භාෂාව',
-  'fields.status': 'තත්ත්වය',
   'fields.owner': 'හිමිකරු',
-  'fields.created': 'සාදන ලද දිනය',
   'fields.lastUpdated': 'අවසන් යාවත්කාලීනය',
   'fields.lastVerified': 'අවසන් වරට තහවුරු කළේ',
   'fields.nextReview': 'ඊළඟ සමාලෝචනය',
-  'fields.version': 'අනුවාදය',
   'fields.slug': 'URL නාමය',
   'fields.source': 'මූලාශ්‍රය',
   'fields.link': 'සබැඳිය',
   'fields.phone': 'දුරකථනය',
   'fields.email': 'විද්‍යුත් තැපෑල',
-  'fields.address': 'ලිපිනය',
   'fields.openingHours': 'විවෘත වේලාවන්',
   'fields.fee': 'ගාස්තුව',
   'fields.duration': 'කාලසීමාව',
@@ -625,10 +574,6 @@ const si: Record<TranslationKey, string> = {
   'fields.appearance': 'පෙනුම',
   'fields.officerName': 'නම', // needs review
   'fields.assignedRole': 'භූමිකාව', // needs review
-  'fields.author': 'හිමිකරු',
-  'fields.hotline': 'ක්ෂණික ඇමතුම් අංකය',
-  'fields.website': 'නිල සබැඳිය',
-  'fields.retrievedDate': 'අවසන් තහවුරු දිනය',
   'fields.none': 'නැත',
   'fields.nameEn': 'නම (ඉංග්‍රීසි)',
   'fields.nameSi': 'නම (සිංහල)',
@@ -644,7 +589,6 @@ const si: Record<TranslationKey, string> = {
   'fields.addressSi': 'ලිපිනය (සිංහල)',
   'fields.addressTa': 'ලිපිනය (දෙමළ)',
   'fields.contactValue': 'දුරකථන හෝ සබැඳිය', // needs review
-  'fields.url': 'සබැඳිය',
   'confirm.deleteTitle': '{item} මකන්නද?',
   'confirm.deleteBody': 'මෙය අහෝසි කළ නොහැක.',
   'confirm.deleteInUseBody': 'ආපසු හැරවිය නොහැක. මාර්ගෝපදේශ {count} කින් ඉවත් කෙරේ.', // needs review
@@ -855,6 +799,7 @@ const si: Record<TranslationKey, string> = {
   'citizen.categoryServices': '{category} සේවා',
   'citizen.searchCardHeading': 'සෙවුම් කාඩ්පත් පෙරදසුන',
   'citizen.summaryPlaceholder': 'මාර්ගෝපදේශ සාරාංශය මෙහි පෙන්වයි',
+  'citizen.appliesWhen': 'අදාළ වන විට',
   'template.apply': 'අයදුම්', // needs review
   'template.renew': 'අලුත් කිරීම', // needs review
   'template.replace': 'ප්‍රතිස්ථාපනය', // needs review
@@ -870,10 +815,21 @@ const si: Record<TranslationKey, string> = {
   'editor.moreOptions': 'තව විකල්ප', // needs review
   'editor.dragBlock': 'පිළිවෙල වෙනස් කරන්න', // needs review
   'editor.toggleNotes': 'සටහන්', // needs review
+  'auth.signIn': 'පිවිසෙන්න', // needs review
+  'auth.signingIn': 'පිවිසෙමින්', // needs review
+  'auth.signOut': 'පිටවන්න', // needs review
+  'auth.username': 'පරිශීලක නාමය', // needs review
+  'auth.password': 'මුරපදය', // needs review
+  'auth.showPassword': 'මුරපදය පෙන්වන්න', // needs review
+  'auth.hidePassword': 'මුරපදය සඟවන්න', // needs review
+  'auth.invalidCredentials': 'පරිශීලක නාමය හෝ මුරපදය වැරදිය', // needs review
+  'auth.rateLimited': 'උත්සාහයන් වැඩිය. මිනිත්තු {count}කින් නැවත උත්සාහ කරන්න', // needs review
+  'auth.rateLimitedOne': 'උත්සාහයන් වැඩිය. මිනිත්තු 1කින් නැවත උත්සාහ කරන්න', // needs review
+  'auth.sessionExpired': 'සැසිය කල් ඉකුත් විය', // needs review
 };
 
 const ta: Record<TranslationKey, string> = {
-  'app.name': 'TaproFind',
+  'app.name': 'Taprofind',
   'app.quickSearch': 'விரைவு தேடல்',
   'app.roleLabel': 'பங்கு',
   'app.skipToContent': 'முதன்மை உள்ளடக்கத்திற்குச் செல்லவும்',
@@ -893,9 +849,7 @@ const ta: Record<TranslationKey, string> = {
   'nav.reports': 'அறிக்கைகள்',
   'nav.settings': 'அமைப்புகள்',
   'actions.create': 'உருவாக்கு',
-  'actions.add': 'சேர்',
   'actions.edit': 'திருத்து',
-  'actions.save': 'சேமி',
   'actions.saveDraft': 'வரைவைச் சேமி',
   'actions.delete': 'நீக்கு',
   'actions.remove': 'அகற்று',
@@ -904,37 +858,20 @@ const ta: Record<TranslationKey, string> = {
   'actions.duplicate': 'நகலெடு',
   'actions.search': 'தேடு',
   'actions.filter': 'வடிகட்டு',
-  'actions.sort': 'வரிசைப்படுத்து',
-  'actions.clear': 'அழி',
   'actions.clearFilters': 'வடிகட்டிகளை அழி',
-  'actions.reset': 'மீட்டமை',
   'actions.cancel': 'ரத்து செய்',
   'actions.close': 'மூடு',
-  'actions.back': 'பின்',
-  'actions.next': 'அடுத்து',
-  'actions.continue': 'தொடர்',
-  'actions.preview': 'முன்னோட்டம்',
-  'actions.publish': 'வெளியிடு',
   'actions.publishGuide': 'வெளியிடு', // needs review
   'actions.republish': 'மீண்டும் வெளியிடு',
-  'actions.unpublish': 'வெளியீட்டை நிறுத்து',
-  'actions.export': 'ஏற்றுமதி',
-  'actions.import': 'இறக்குமதி',
-  'actions.upload': 'பதிவேற்று',
   'actions.uploadImage': 'படத்தைப் பதிவேற்று',
-  'actions.download': 'பதிவிறக்கு',
   'actions.copy': 'நகலெடு',
   'actions.copied': 'நகலெடுக்கப்பட்டது',
-  'actions.share': 'பகிர்',
   'actions.refresh': 'புதுப்பி',
-  'actions.retry': 'மீண்டும் முயற்சி',
   'actions.undo': 'செயல்தவிர்',
-  'actions.confirm': 'உறுதிப்படுத்து',
   'actions.stay': 'இங்கே இரு',
   'actions.leave': 'வெளியேறு',
   'actions.apply': 'பயன்படுத்து',
   'actions.createGuide': 'வழிகாட்டியை உருவாக்கு',
-  'actions.newFromTemplate': 'வார்ப்புருவிலிருந்து புதியது',
   'actions.browseGuides': 'வழிகாட்டிகளைப் பார்',
   'actions.openEditor': 'திருத்து', // needs review
   'actions.addContact': 'தொடர்பைச் சேர்',
@@ -978,7 +915,6 @@ const ta: Record<TranslationKey, string> = {
   'status.unverified': 'சரிபார்க்கப்படவில்லை',
   'status.outdated': 'பழையது',
   'status.missing': 'இல்லை',
-  'states.loading': 'ஏற்றுகிறது',
   'states.loadingGuides': 'வழிகாட்டிகள் ஏற்றப்படுகின்றன',
   'states.loadingDocuments': 'ஆவணங்கள் ஏற்றப்படுகின்றன',
   'states.loadingContacts': 'தொடர்புகள் ஏற்றப்படுகின்றன',
@@ -994,37 +930,28 @@ const ta: Record<TranslationKey, string> = {
   'states.uploading': 'பதிவேற்றுகிறது',
   'states.creating': 'உருவாக்குகிறது',
   'states.restoring': 'மீட்டமைக்கிறது',
-  'states.saved': 'சேமிக்கப்பட்டது',
   'states.savedJustNow': 'சேமிக்கப்பட்டது',
   'states.savedAgoSec': '{count} வினாடி முன் சேமிக்கப்பட்டது',
   'states.savedAgoMin': '{count} நிமிடம் முன் சேமிக்கப்பட்டது',
   'states.unsavedAuto': 'மாற்றங்களைச் சேமிக்கிறது',
   'states.unsavedPublished': 'சேமிக்காத மாற்றம்', // needs review
   'states.upToDate': 'சேமிக்கப்பட்டது',
-  'states.failed': 'தோல்வி',
   'states.noResults': 'முடிவுகள் இல்லை',
   'states.noResultsFor': "'{query}' க்கான முடிவுகள் இல்லை",
-  'states.offline': 'ஆஃப்லைன்',
-  'states.connected': 'இணைக்கப்பட்டது',
   'fields.title': 'தலைப்பு',
   'fields.summary': 'சுருக்கம்',
-  'fields.description': 'விளக்கம்',
   'fields.category': 'வகை',
   'fields.type': 'வகை',
   'fields.language': 'மொழி',
-  'fields.status': 'நிலை',
   'fields.owner': 'உரிமையாளர்',
-  'fields.created': 'உருவாக்கப்பட்டது',
   'fields.lastUpdated': 'கடைசியாகப் புதுப்பிக்கப்பட்டது',
   'fields.lastVerified': 'கடைசியாகச் சரிபார்க்கப்பட்டது',
   'fields.nextReview': 'அடுத்த மதிப்பாய்வு',
-  'fields.version': 'பதிப்பு',
   'fields.slug': 'URL பெயர்',
   'fields.source': 'ஆதாரம்',
   'fields.link': 'இணைப்பு',
   'fields.phone': 'தொலைபேசி',
   'fields.email': 'மின்னஞ்சல்',
-  'fields.address': 'முகவரி',
   'fields.openingHours': 'திறந்திருக்கும் நேரம்',
   'fields.fee': 'கட்டணம்',
   'fields.duration': 'காலம்',
@@ -1053,10 +980,6 @@ const ta: Record<TranslationKey, string> = {
   'fields.appearance': 'தோற்றம்',
   'fields.officerName': 'பெயர்', // needs review
   'fields.assignedRole': 'பங்கு', // needs review
-  'fields.author': 'உரிமையாளர்',
-  'fields.hotline': 'உதவி எண்',
-  'fields.website': 'அதிகாரப்பூர்வ இணைப்பு',
-  'fields.retrievedDate': 'கடைசியாகச் சரிபார்க்கப்பட்டது',
   'fields.none': 'இல்லை',
   'fields.nameEn': 'பெயர் (ஆங்கிலம்)',
   'fields.nameSi': 'பெயர் (சிங்களம்)',
@@ -1072,7 +995,6 @@ const ta: Record<TranslationKey, string> = {
   'fields.addressSi': 'முகவரி (சிங்களம்)',
   'fields.addressTa': 'முகவரி (தமிழ்)',
   'fields.contactValue': 'தொலைபேசி அல்லது இணைப்பு', // needs review
-  'fields.url': 'இணைப்பு',
   'confirm.deleteTitle': '{item} நீக்கவா?',
   'confirm.deleteBody': 'இதைத் திரும்பப் பெற முடியாது.',
   'confirm.deleteInUseBody': 'மீள முடியாது. {count} வழிகாட்டியிலிருந்து நீக்கப்படும்.', // needs review
@@ -1284,6 +1206,7 @@ const ta: Record<TranslationKey, string> = {
   'citizen.categoryServices': '{category} சேவைகள்',
   'citizen.searchCardHeading': 'தேடல் அட்டை முன்னோட்டம்',
   'citizen.summaryPlaceholder': 'வழிகாட்டிச் சுருக்கம் இங்கே தோன்றும்',
+  'citizen.appliesWhen': 'பொருந்தும் போது',
   'template.apply': 'விண்ணப்பம்', // needs review
   'template.renew': 'புதுப்பித்தல்', // needs review
   'template.replace': 'மாற்று', // needs review
@@ -1299,6 +1222,17 @@ const ta: Record<TranslationKey, string> = {
   'editor.moreOptions': 'மேலும் விருப்பங்கள்', // needs review
   'editor.dragBlock': 'வரிசை மாற்று', // needs review
   'editor.toggleNotes': 'குறிப்புகள்', // needs review
+  'auth.signIn': 'உள்நுழைக', // needs review
+  'auth.signingIn': 'உள்நுழைகிறது', // needs review
+  'auth.signOut': 'வெளியேறு', // needs review
+  'auth.username': 'பயனர்பெயர்', // needs review
+  'auth.password': 'கடவுச்சொல்', // needs review
+  'auth.showPassword': 'கடவுச்சொல்லைக் காட்டு', // needs review
+  'auth.hidePassword': 'கடவுச்சொல்லை மறை', // needs review
+  'auth.invalidCredentials': 'தவறான பயனர்பெயர் அல்லது கடவுச்சொல்', // needs review
+  'auth.rateLimited': 'அதிக முயற்சிகள். {count} நிமிடங்களில் மீண்டும் முயலவும்', // needs review
+  'auth.rateLimitedOne': 'அதிக முயற்சிகள். 1 நிமிடத்தில் மீண்டும் முயலவும்', // needs review
+  'auth.sessionExpired': 'அமர்வு காலாவதியானது', // needs review
 };
 
 export const UI_TRANSLATIONS: Record<UiLang, Record<TranslationKey, string>> = {

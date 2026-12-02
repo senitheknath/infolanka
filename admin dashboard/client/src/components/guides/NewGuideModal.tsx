@@ -11,7 +11,7 @@ import {
   slugify,
   type GuideTemplateMeta,
 } from '@shared/index';
-import { api } from '../../api/client';
+import { ApiError, api } from '../../api/client';
 import { useApp } from '../../contexts/appContextStore';
 import { Button, INPUT_CLASS, LABEL_CLASS, Modal } from '../common/UiPrimitives';
 
@@ -57,7 +57,10 @@ export function NewGuideModal({ open, onClose }: { open: boolean; onClose: () =>
       try {
         const res = await api.createGuide(draft);
         createdSlug = res.guide.slug;
-      } catch {
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.code !== 'SLUG_EXISTS') {
+          throw err;
+        }
         const fallbackSlug = `${baseSlug}-${draft.id.slice(-5)}`;
         draft.slug = fallbackSlug;
         const res = await api.createGuide(draft);

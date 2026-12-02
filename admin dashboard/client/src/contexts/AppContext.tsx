@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import type { UserRole } from '@shared/index';
-import { setApiActor, type ActorIdentity } from '../api/client';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { type ActorIdentity } from '../api/client';
+import { useAuth } from '../features/auth/authContextStore';
 import { translate, type TranslationKey, type UiLang } from '../i18n/translations';
 import { AppContext, type ThemeMode, type ToastItem } from './appContextStore';
 
-const ACTOR_STORAGE_KEY = 'infolanka_actor_v1';
-const THEME_STORAGE_KEY = 'infolanka_theme_v1';
+const THEME_STORAGE_KEY = 'taprofind_theme_v1';
 const UI_LANG_STORAGE_KEY = 'taprofind_ui_lang_v1';
 
 function loadInitialUiLang(): UiLang {
@@ -18,26 +17,6 @@ function loadInitialUiLang(): UiLang {
     // ignore
   }
   return 'en';
-}
-
-function loadInitialActor(): ActorIdentity {
-  const defaultSuperAdmin: ActorIdentity = { name: 'Super Admin', role: 'super_admin' };
-  try {
-    const raw = localStorage.getItem(ACTOR_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { name?: string; role?: UserRole };
-      if (parsed.name === 'Chief Editor' && parsed.role === 'admin') {
-        localStorage.setItem(ACTOR_STORAGE_KEY, JSON.stringify(defaultSuperAdmin));
-        return defaultSuperAdmin;
-      }
-      if (parsed.name && parsed.role) {
-        return { name: parsed.name, role: parsed.role };
-      }
-    }
-  } catch {
-    // ignore storage read error
-  }
-  return defaultSuperAdmin;
 }
 
 function loadInitialTheme(): ThemeMode {
@@ -53,11 +32,8 @@ function loadInitialTheme(): ThemeMode {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [actor, setActorState] = useState<ActorIdentity>(() => {
-    const initial = loadInitialActor();
-    setApiActor(initial);
-    return initial;
-  });
+  const { user } = useAuth();
+  const actor: ActorIdentity = user ?? { name: '', role: 'author' };
   const [theme, setThemeState] = useState<ThemeMode>(loadInitialTheme);
   const [uiLang, setUiLangState] = useState<UiLang>(loadInitialUiLang);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -65,16 +41,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
-
-  const setActor = useCallback((next: ActorIdentity) => {
-    setActorState(next);
-    setApiActor(next);
-    try {
-      localStorage.setItem(ACTOR_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-  }, []);
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
 
   const setTheme = useCallback((next: ThemeMode) => {
     setThemeState(next);
@@ -115,16 +82,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const dismissToast = useCallback((id: string) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const notify = useCallback((toast: Omit<ToastItem, 'id'>) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { ...toast, id }]);
+    setToasts((prev) => {
+      const next = [...prev, { ...toast, id }];
+      if (next.length > 4) {
+        const evicted = next.slice(0, next.length - 4);
+        for (const item of evicted) {
+          const oldTimer = toastTimersRef.current.get(item.id);
+          if (oldTimer !== undefined) {
+            window.clearTimeout(oldTimer);
+            toastTimersRef.current.delete(item.id);
+          }
+        }
+        return next.slice(-4);
+      }
+      return next;
+    });
     const duration = toast.actionLabel ? 7000 : 4500;
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
+      toastTimersRef.current.delete(id);
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, duration);
+    toastTimersRef.current.set(id, timer);
+  }, []);
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer);
+      }
+      timers.clear();
+    };
   }, []);
 
   // Global Ctrl+K shortcut
@@ -143,7 +141,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider
       value={{
         actor,
-        setActor,
         theme,
         setTheme,
         uiLang,

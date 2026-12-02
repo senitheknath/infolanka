@@ -10,7 +10,7 @@ function findAdminDashboardRoot(startDir: string): string {
       try {
         const raw = fs.readFileSync(pkgPath, 'utf8');
         const pkg = JSON.parse(raw) as { name?: string };
-        if (pkg.name === 'infolanka-admin-dashboard') {
+        if (pkg.name === 'taprofind-admin-dashboard') {
           return current;
         }
       } catch {
@@ -25,14 +25,14 @@ function findAdminDashboardRoot(startDir: string): string {
 }
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
-export const ADMIN_DASHBOARD_ROOT = findAdminDashboardRoot(THIS_DIR);
+const ADMIN_DASHBOARD_ROOT = findAdminDashboardRoot(THIS_DIR);
 
 export function resolveDataRoot(customRoot?: string): string {
   if (customRoot) {
     return path.resolve(customRoot);
   }
-  if (process.env.INFOLANKA_DATA_DIR) {
-    return path.resolve(process.env.INFOLANKA_DATA_DIR);
+  if (process.env.TAPROFIND_DATA_DIR) {
+    return path.resolve(process.env.TAPROFIND_DATA_DIR);
   }
   return path.resolve(ADMIN_DASHBOARD_ROOT, '..', 'data');
 }

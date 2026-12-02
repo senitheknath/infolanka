@@ -95,7 +95,7 @@ export async function readJsonFile<T>(
   }
 }
 
-export function computeRevision(buf: Buffer): string {
+function computeRevision(buf: Buffer): string {
   return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
 }
 

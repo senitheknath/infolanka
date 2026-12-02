@@ -11,6 +11,7 @@ interface SortableBlockWrapperProps {
   kind: BlockKind;
   refId: string;
   stepOrder?: number;
+  draggable?: boolean;
   active: boolean;
   onFocusBlock: () => void;
   onDuplicate?: () => void;
@@ -26,6 +27,7 @@ export function SortableBlockWrapper({
   kind,
   refId,
   stepOrder,
+  draggable = true,
   active,
   onFocusBlock,
   onDuplicate,
@@ -41,6 +43,7 @@ export function SortableBlockWrapper({
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: sortableId,
+    disabled: !draggable,
   });
 
   const style: React.CSSProperties = {
@@ -84,15 +87,17 @@ export function SortableBlockWrapper({
       {/* Header row */}
       <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/70 px-3 py-2 rounded-t-[14px]">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            aria-label={`${t('editor.dragBlock')} ${blockLabel}`}
-            className="rounded p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)] cursor-grab active:cursor-grabbing"
-          >
-            <GripVertical className="h-4 w-4" strokeWidth={1.8} />
-          </button>
+          {draggable && (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              aria-label={`${t('editor.dragBlock')} ${blockLabel}`}
+              className="rounded p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)] cursor-grab active:cursor-grabbing"
+            >
+              <GripVertical className="h-4 w-4" strokeWidth={1.8} />
+            </button>
+          )}
           <Badge tone={kind === 'step' ? 'primary' : kind === 'callout' ? 'warning' : 'neutral'}>
             {blockLabel}
           </Badge>

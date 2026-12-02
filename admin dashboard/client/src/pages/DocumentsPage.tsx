@@ -121,15 +121,23 @@ export function DocumentsPage() {
 
   const toggleArchive = async (d: WithUsage<RequiredDocument>) => {
     const nextArchived = d.status !== 'archived';
-    await api.updateDocument(d.id, {
-      ...d,
-      status: nextArchived ? 'archived' : 'active',
-    });
-    notify({
-      tone: 'success',
-      title: nextArchived ? t('msg.documentArchived') : t('msg.documentRestored'),
-    });
-    load();
+    try {
+      await api.updateDocument(d.id, {
+        ...d,
+        status: nextArchived ? 'archived' : 'active',
+      });
+      notify({
+        tone: 'success',
+        title: nextArchived ? t('msg.documentArchived') : t('msg.documentRestored'),
+      });
+      load();
+    } catch (err) {
+      notify({
+        tone: 'error',
+        title: t('msg.updateFailed', { item: t('citizen.requiredDocs').toLowerCase() }),
+        message: err instanceof Error ? err.message : undefined,
+      });
+    }
   };
 
   const confirmDelete = async () => {

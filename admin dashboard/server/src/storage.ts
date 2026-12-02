@@ -21,7 +21,6 @@ import {
 } from '../../shared/src/index';
 import { moveFileToTrash, readJsonFile, resolveInsideRoot, writeJsonAtomic } from './atomicFs';
 import { buildDataPaths, type DataPaths } from './paths';
-import { buildSeedBundle } from './seed';
 
 export type CollectionName = 'contacts' | 'agencies' | 'documents' | 'sources';
 
@@ -139,43 +138,50 @@ export class HttpError extends Error {
 export class FileStorage {
   readonly paths: DataPaths;
   private initialized = false;
+  private initPromise: Promise<void> | null = null;
+  private activityQueue: Promise<void> = Promise.resolve();
+  private indexQueue: Promise<void> = Promise.resolve();
 
   constructor(dataRoot: string) {
     this.paths = buildDataPaths(dataRoot);
   }
 
+  private enqueueTask<T>(
+    queueKey: 'activityQueue' | 'indexQueue',
+    task: () => Promise<T>,
+  ): Promise<T> {
+    const next = this[queueKey].then(task, task);
+    this[queueKey] = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
+  }
+
   async ensureInitialized(): Promise<void> {
     if (this.initialized) return;
+    if (!this.initPromise) {
+      this.initPromise = (async () => {
+        await Promise.all([
+          fs.mkdir(this.paths.root, { recursive: true }),
+          fs.mkdir(this.paths.guides, { recursive: true }),
+          fs.mkdir(this.paths.contacts, { recursive: true }),
+          fs.mkdir(this.paths.agencies, { recursive: true }),
+          fs.mkdir(this.paths.documents, { recursive: true }),
+          fs.mkdir(this.paths.sources, { recursive: true }),
+          fs.mkdir(this.paths.media, { recursive: true }),
+          fs.mkdir(this.paths.versions, { recursive: true }),
+          fs.mkdir(this.paths.trash, { recursive: true }),
+        ]);
 
-    await Promise.all([
-      fs.mkdir(this.paths.root, { recursive: true }),
-      fs.mkdir(this.paths.guides, { recursive: true }),
-      fs.mkdir(this.paths.contacts, { recursive: true }),
-      fs.mkdir(this.paths.agencies, { recursive: true }),
-      fs.mkdir(this.paths.documents, { recursive: true }),
-      fs.mkdir(this.paths.sources, { recursive: true }),
-      fs.mkdir(this.paths.media, { recursive: true }),
-      fs.mkdir(this.paths.versions, { recursive: true }),
-      fs.mkdir(this.paths.trash, { recursive: true }),
-    ]);
-
-    const existingDirs = await Promise.all([
-      fs.readdir(this.paths.guides),
-      fs.readdir(this.paths.contacts),
-      fs.readdir(this.paths.agencies),
-      fs.readdir(this.paths.documents),
-      fs.readdir(this.paths.sources),
-      fs.readdir(this.paths.trash),
-    ]);
-
-    const isEmpty = existingDirs.every((entries) => entries.every((name) => name.startsWith('.')));
-
-    if (isEmpty) {
-      await this.writeSeedData();
+        await this.rebuildIndex();
+        this.initialized = true;
+      })().catch((err) => {
+        this.initPromise = null;
+        throw err;
+      });
     }
-
-    await this.rebuildIndex();
-    this.initialized = true;
+    return this.initPromise;
   }
 
   async listActivity(): Promise<ActivityLogEntry[]> {
@@ -188,41 +194,43 @@ export class FileStorage {
     entry: Omit<ActivityLogEntry, 'id' | 'timestamp'>,
   ): Promise<ActivityLogEntry> {
     await this.ensureInitialized();
-    const loaded = await readJsonFile<ActivityLogEntry[]>(this.paths.activityFile);
-    const existing = loaded ? loaded.data : [];
-    const now = new Date().toISOString();
-    const nowMs = Date.parse(now);
+    return this.enqueueTask('activityQueue', async () => {
+      const loaded = await readJsonFile<ActivityLogEntry[]>(this.paths.activityFile);
+      const existing = loaded ? loaded.data : [];
+      const now = new Date().toISOString();
+      const nowMs = Date.parse(now);
 
-    // Coalesce rapid consecutive draft autosaves by the same user on the same item
-    const first = existing[0];
-    if (
-      first &&
-      entry.action === 'updated' &&
-      first.action === 'updated' &&
-      first.entity_id === entry.entity_id &&
-      first.uploaded_by === entry.uploaded_by &&
-      nowMs - Date.parse(first.timestamp) < 60_000
-    ) {
-      const updatedFirst: ActivityLogEntry = {
-        ...first,
-        title: entry.title,
-        detail: entry.detail,
-        role: entry.role,
+      // Coalesce rapid consecutive draft autosaves by the same user on the same item
+      const first = existing[0];
+      if (
+        first &&
+        entry.action === 'updated' &&
+        first.action === 'updated' &&
+        first.entity_id === entry.entity_id &&
+        first.uploaded_by === entry.uploaded_by &&
+        nowMs - Date.parse(first.timestamp) < 60_000
+      ) {
+        const updatedFirst: ActivityLogEntry = {
+          ...first,
+          title: entry.title,
+          detail: entry.detail,
+          role: entry.role,
+          timestamp: now,
+        };
+        const next = [updatedFirst, ...existing.slice(1)];
+        await writeJsonAtomic(this.paths.activityFile, next);
+        return updatedFirst;
+      }
+
+      const created: ActivityLogEntry = {
+        id: createId('activity'),
+        ...entry,
         timestamp: now,
       };
-      const next = [updatedFirst, ...existing.slice(1)];
+      const next = [created, ...existing].slice(0, 500);
       await writeJsonAtomic(this.paths.activityFile, next);
-      return updatedFirst;
-    }
-
-    const created: ActivityLogEntry = {
-      id: createId('activity'),
-      ...entry,
-      timestamp: now,
-    };
-    const next = [created, ...existing].slice(0, 500);
-    await writeJsonAtomic(this.paths.activityFile, next);
-    return created;
+      return created;
+    });
   }
 
   private getEntityDisplayTitle(
@@ -239,25 +247,6 @@ export class FileStorage {
       return (item as Agency).name.en;
     }
     return (item as RequiredDocument).name.en;
-  }
-
-  private async writeSeedData(): Promise<void> {
-    const seed = buildSeedBundle();
-    for (const agency of seed.agencies) {
-      await writeJsonAtomic(resolveInsideRoot(this.paths.agencies, `${agency.id}.json`), agency);
-    }
-    for (const contact of seed.contacts) {
-      await writeJsonAtomic(resolveInsideRoot(this.paths.contacts, `${contact.id}.json`), contact);
-    }
-    for (const doc of seed.documents) {
-      await writeJsonAtomic(resolveInsideRoot(this.paths.documents, `${doc.id}.json`), doc);
-    }
-    for (const src of seed.sources) {
-      await writeJsonAtomic(resolveInsideRoot(this.paths.sources, `${src.id}.json`), src);
-    }
-    for (const guide of seed.guides) {
-      await writeJsonAtomic(resolveInsideRoot(this.paths.guides, `${guide.slug}.json`), guide);
-    }
   }
 
   private async listJsonDir<T>(
@@ -293,29 +282,31 @@ export class FileStorage {
   }
 
   async rebuildIndex(): Promise<GuideIndexItem[]> {
-    const records = await this.listJsonDir(this.paths.guides, (raw) => GuideSchema.parse(raw));
-    const items: GuideIndexItem[] = records
-      .map(({ item: g }) => ({
-        id: g.id,
-        slug: g.slug,
-        title: g.locales['en-LK'].title || g.service_name || g.slug,
-        status: g.lifecycle.status,
-        category: g.category,
-        type: g.type,
-        service_name: g.service_name,
-        updated_at: g.lifecycle.updated_at || g.lifecycle.created_at,
-        next_review_due: g.lifecycle.next_review_due,
-        confidence: g.lifecycle.confidence,
-        locale_statuses: {
-          'en-LK': g.locales['en-LK'].status,
-          'si-LK': g.locales['si-LK'].status,
-          'ta-LK': g.locales['ta-LK'].status,
-        },
-      }))
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    return this.enqueueTask('indexQueue', async () => {
+      const records = await this.listJsonDir(this.paths.guides, (raw) => GuideSchema.parse(raw));
+      const items: GuideIndexItem[] = records
+        .map(({ item: g }) => ({
+          id: g.id,
+          slug: g.slug,
+          title: g.locales['en-LK'].title || g.service_name || g.slug,
+          status: g.lifecycle.status,
+          category: g.category,
+          type: g.type,
+          service_name: g.service_name,
+          updated_at: g.lifecycle.updated_at || g.lifecycle.created_at,
+          next_review_due: g.lifecycle.next_review_due,
+          confidence: g.lifecycle.confidence,
+          locale_statuses: {
+            'en-LK': g.locales['en-LK'].status,
+            'si-LK': g.locales['si-LK'].status,
+            'ta-LK': g.locales['ta-LK'].status,
+          },
+        }))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
-    await writeJsonAtomic(this.paths.indexFile, items);
-    return items;
+      await writeJsonAtomic(this.paths.indexFile, items);
+      return items;
+    });
   }
 
   async hasPublishedHistory(guideId: string): Promise<boolean> {

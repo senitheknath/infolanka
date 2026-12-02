@@ -1,6 +1,6 @@
-# InfoLanka (TaproFind)
+# Taprofind
 
-A workspace for **TaproFind — Sri Lanka Government Information Center**, providing a local, file-backed multilingual (**English**, **සිංහල**, **தமிழ்**) CMS and structured flat-file data store for citizen information guides.
+A workspace for **Taprofind — Sri Lanka Government Information Center**, providing a local, file-backed multilingual (**English**, **සිංහල**, **தமிழ்**) CMS and structured flat-file data store for citizen information guides.
 
 ## Repository Layout
 

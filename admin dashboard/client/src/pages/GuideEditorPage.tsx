@@ -113,6 +113,27 @@ export function GuideEditorPage() {
   const [nowTick, setNowTick] = useState(() => Date.now());
 
   const [locale, setLocale] = useState<LocaleCode>('en-LK');
+  const localeRef = useRef<LocaleCode>(locale);
+  const notifyRef = useRef(notify);
+  const tRef = useRef(t);
+  const addScrollTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+
+  useEffect(() => {
+    notifyRef.current = notify;
+    tRef.current = t;
+  }, [notify, t]);
+
+  useEffect(() => {
+    return () => {
+      if (addScrollTimerRef.current !== null) {
+        window.clearTimeout(addScrollTimerRef.current);
+      }
+    };
+  }, []);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -159,7 +180,8 @@ export function GuideEditorPage() {
   }, []);
 
   const hydrateFromResponse = useCallback(
-    (res: GuideResponse, activeLoc: LocaleCode = locale) => {
+    (res: GuideResponse, activeLoc?: LocaleCode) => {
+      const targetLoc = activeLoc ?? localeRef.current;
       setGuide(res.guide);
       setRevision(res.revision);
       setHasPublished(res.has_published);
@@ -172,12 +194,12 @@ export function GuideEditorPage() {
       setValidityDraft(
         res.guide.validity ? formatIsoDuration(res.guide.validity.duration, 'en-LK') : '',
       );
-      const loc = res.guide.locales[activeLoc];
+      const loc = res.guide.locales[targetLoc];
       setEligibilityDraft(loc.eligibility.join('\n'));
       setSearchTermsDraft(loc.search_terms.join(', '));
       setMistakesDraft(loc.common_mistakes.join('\n'));
     },
-    [locale],
+    [],
   );
 
   const handleSelectLocale = useCallback(
@@ -203,9 +225,11 @@ export function GuideEditorPage() {
       })
       .catch((err) => {
         if (!active) return;
-        notify({
+        notifyRef.current({
           tone: 'error',
-          title: t('msg.loadFailed', { items: t('citizen.guideLabel').toLowerCase() }),
+          title: tRef.current('msg.loadFailed', {
+            items: tRef.current('citizen.guideLabel').toLowerCase(),
+          }),
           message: err instanceof Error ? err.message : undefined,
         });
         navigate('/guides');
@@ -216,7 +240,7 @@ export function GuideEditorPage() {
     return () => {
       active = false;
     };
-  }, [slug, hydrateFromResponse, loadCollections, navigate, notify, t]);
+  }, [slug, hydrateFromResponse, loadCollections, navigate]);
 
   // Tick relative save timestamp every 5s
   useEffect(() => {
@@ -335,6 +359,31 @@ export function GuideEditorPage() {
 
   const blockOrder = useMemo(() => (guide ? deriveBlockOrder(guide) : []), [guide]);
 
+  const stepBlocks = useMemo(
+    () => blockOrder.filter((b) => b.kind === 'step'),
+    [blockOrder],
+  );
+
+  const nonStepSectionGroups = useMemo(
+    () =>
+      (
+        [
+          { kind: 'callout', title: t('block.callout') },
+          { kind: 'media', title: t('block.media') },
+          { kind: 'document', title: t('citizen.requiredDocs') },
+          { kind: 'fee', title: t('citizen.feesTitle') },
+          { kind: 'contact', title: t('citizen.contactsTitle') },
+          { kind: 'faq', title: t('citizen.faqTitle') },
+        ] as const
+      )
+        .map((group) => ({
+          ...group,
+          items: blockOrder.filter((b) => b.kind === group.kind),
+        }))
+        .filter((group) => group.items.length > 0),
+    [blockOrder, t],
+  );
+
   const scrollToEditorBlock = useCallback((blockId?: string) => {
     if (!blockId) return;
     setActiveBlockId(blockId);
@@ -360,11 +409,15 @@ export function GuideEditorPage() {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const oldIndex = blockOrder.findIndex((b) => `${b.kind}:${b.ref_id}` === active.id);
-    const newIndex = blockOrder.findIndex((b) => `${b.kind}:${b.ref_id}` === over.id);
+    const oldIndex = stepBlocks.findIndex((b) => `${b.kind}:${b.ref_id}` === active.id);
+    const newIndex = stepBlocks.findIndex((b) => `${b.kind}:${b.ref_id}` === over.id);
     if (oldIndex < 0 || newIndex < 0) return;
 
-    const nextOrder = arrayMove(blockOrder, oldIndex, newIndex);
+    const reorderedSteps = arrayMove(stepBlocks, oldIndex, newIndex);
+    let stepCursor = 0;
+    const nextOrder = blockOrder.map((item) =>
+      item.kind === 'step' ? reorderedSteps[stepCursor++] : item,
+    );
     updateGuide((prev) => resequenceGuideSteps(prev, nextOrder));
   };
 
@@ -374,7 +427,13 @@ export function GuideEditorPage() {
     setGuide(result.guide);
     setDirty(true);
     setActiveBlockId(result.refId);
-    window.setTimeout(() => scrollToEditorBlock(result.refId), 60);
+    if (addScrollTimerRef.current !== null) {
+      window.clearTimeout(addScrollTimerRef.current);
+    }
+    addScrollTimerRef.current = window.setTimeout(() => {
+      addScrollTimerRef.current = null;
+      scrollToEditorBlock(result.refId);
+    }, 60);
   };
 
   const handleDuplicateBlock = (kind: BlockKind, refId: string) => {
@@ -445,6 +504,63 @@ export function GuideEditorPage() {
 
   const isAuthorSelf =
     (guide.lifecycle.created_by || '').trim().toLowerCase() === actor.name.trim().toLowerCase();
+
+  const renderBlockCard = (entry: (typeof blockOrder)[number], draggable: boolean) => {
+    const sortableId = `${entry.kind}:${entry.ref_id}`;
+    const BlockComp = BLOCK_COMPONENT_MAP[entry.kind];
+    const stepObj =
+      entry.kind === 'step' ? guide.steps.find((s) => s.id === entry.ref_id) : undefined;
+    const blockComments = (guide.review_comments ?? []).filter(
+      (c) => c.block_id === entry.ref_id,
+    );
+    const canDuplicate = entry.kind !== 'contact' && entry.kind !== 'document';
+
+    return (
+      <SortableBlockWrapper
+        key={sortableId}
+        sortableId={sortableId}
+        kind={entry.kind}
+        refId={entry.ref_id}
+        stepOrder={stepObj?.order}
+        draggable={draggable}
+        active={activeBlockId === entry.ref_id}
+        onFocusBlock={() => setActiveBlockId(entry.ref_id)}
+        onDuplicate={
+          canDuplicate ? () => handleDuplicateBlock(entry.kind, entry.ref_id) : undefined
+        }
+        onDelete={() => handleDeleteBlock(entry.kind, entry.ref_id)}
+        comments={blockComments}
+        onAddComment={(cmt) =>
+          updateGuide((prev) => ({
+            ...prev,
+            review_comments: [...(prev.review_comments ?? []), cmt],
+          }))
+        }
+        onToggleResolveComment={(commentId) =>
+          updateGuide((prev) => ({
+            ...prev,
+            review_comments: (prev.review_comments ?? []).map((c) =>
+              c.id === commentId ? { ...c, resolved: !c.resolved } : c,
+            ),
+          }))
+        }
+      >
+        <BlockComp
+          kind={entry.kind}
+          refId={entry.ref_id}
+          guide={guide}
+          locale={locale}
+          onChangeGuide={updateGuide}
+          contacts={contacts}
+          agencies={agencies}
+          documents={documents}
+          sources={sources}
+          guides={allGuides}
+          onRefreshCollections={loadCollections}
+        />
+      </SortableBlockWrapper>
+    );
+  };
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[var(--color-bg-canvas)]">
@@ -1259,78 +1375,40 @@ export function GuideEditorPage() {
               </div>
             </div>
 
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={blockOrder.map((b) => `${b.kind}:${b.ref_id}`)}
-                strategy={verticalListSortingStrategy}
-              >
-                <div className="space-y-3">
-                  {blockOrder.map((entry) => {
-                    const sortableId = `${entry.kind}:${entry.ref_id}`;
-                    const BlockComp = BLOCK_COMPONENT_MAP[entry.kind];
-                    const stepObj =
-                      entry.kind === 'step'
-                        ? guide.steps.find((s) => s.id === entry.ref_id)
-                        : undefined;
-                    const blockComments = (guide.review_comments ?? []).filter(
-                      (c) => c.block_id === entry.ref_id,
-                    );
-                    const canDuplicate = entry.kind !== 'contact' && entry.kind !== 'document';
+            {/* Steps section (drag-and-drop reordering scoped to steps only) */}
+            {stepBlocks.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                  {t('citizen.stepsTitle')}
+                </h3>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext
+                    items={stepBlocks.map((b) => `${b.kind}:${b.ref_id}`)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="space-y-3">
+                      {stepBlocks.map((entry) => renderBlockCard(entry, true))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+              </div>
+            )}
 
-                    return (
-                      <SortableBlockWrapper
-                        key={sortableId}
-                        sortableId={sortableId}
-                        kind={entry.kind}
-                        refId={entry.ref_id}
-                        stepOrder={stepObj?.order}
-                        active={activeBlockId === entry.ref_id}
-                        onFocusBlock={() => setActiveBlockId(entry.ref_id)}
-                        onDuplicate={
-                          canDuplicate
-                            ? () => handleDuplicateBlock(entry.kind, entry.ref_id)
-                            : undefined
-                        }
-                        onDelete={() => handleDeleteBlock(entry.kind, entry.ref_id)}
-                        comments={blockComments}
-                        onAddComment={(cmt) =>
-                          updateGuide((prev) => ({
-                            ...prev,
-                            review_comments: [...(prev.review_comments ?? []), cmt],
-                          }))
-                        }
-                        onToggleResolveComment={(commentId) =>
-                          updateGuide((prev) => ({
-                            ...prev,
-                            review_comments: (prev.review_comments ?? []).map((c) =>
-                              c.id === commentId ? { ...c, resolved: !c.resolved } : c,
-                            ),
-                          }))
-                        }
-                      >
-                        <BlockComp
-                          kind={entry.kind}
-                          refId={entry.ref_id}
-                          guide={guide}
-                          locale={locale}
-                          onChangeGuide={updateGuide}
-                          contacts={contacts}
-                          agencies={agencies}
-                          documents={documents}
-                          sources={sources}
-                          guides={allGuides}
-                          onRefreshCollections={loadCollections}
-                        />
-                      </SortableBlockWrapper>
-                    );
-                  })}
+            {/* Supporting sections (fixed citizen page layout; not drag-reordered across sections) */}
+            {nonStepSectionGroups.map((group) => (
+              <div key={group.kind} className="space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                  {group.title}
+                </h3>
+                <div className="space-y-3">
+                  {group.items.map((entry) => renderBlockCard(entry, false))}
                 </div>
-              </SortableContext>
-            </DndContext>
+              </div>
+            ))}
           </div>
         </div>
 

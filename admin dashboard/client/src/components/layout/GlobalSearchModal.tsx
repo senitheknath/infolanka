@@ -11,15 +11,18 @@ export function GlobalSearchModal() {
   const [results, setResults] = useState<SearchResultsResponse['results'] | null>(null);
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const searchSeqRef = useRef(0);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (searchOpen) {
-      window.setTimeout(() => inputRef.current?.focus(), 30);
-    } else {
-      setQuery('');
-      setResults(null);
+      const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 30);
+      return () => window.clearTimeout(focusTimer);
     }
+    searchSeqRef.current += 1;
+    setQuery('');
+    setResults(null);
+    setLoading(false);
   }, [searchOpen]);
 
   useEffect(() => {
@@ -35,18 +38,27 @@ export function GlobalSearchModal() {
     if (!searchOpen) return;
     const trimmed = query.trim();
     if (!trimmed) {
+      searchSeqRef.current += 1;
       setResults(null);
+      setLoading(false);
       return;
     }
+    const seq = ++searchSeqRef.current;
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
         const res = await api.search(trimmed);
-        setResults(res.results);
+        if (searchSeqRef.current === seq) {
+          setResults(res.results);
+        }
       } catch {
-        setResults(null);
+        if (searchSeqRef.current === seq) {
+          setResults(null);
+        }
       } finally {
-        setLoading(false);
+        if (searchSeqRef.current === seq) {
+          setLoading(false);
+        }
       }
     }, 180);
     return () => window.clearTimeout(timer);

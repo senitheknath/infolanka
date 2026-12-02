@@ -3,8 +3,13 @@ import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { ZodError } from 'zod';
-import { UserRoleSchema, type UserRole } from '../../shared/src/index';
+import { type UserRole } from '../../shared/src/index';
 import { PathTraversalError, resolveInsideRoot, writeBufferAtomic } from './atomicFs';
+import { CredentialStore } from './auth/credentials';
+import { createAuthMiddleware, getAuthUser } from './auth/middleware';
+import { LoginRateLimiter } from './auth/rateLimit';
+import { createAuthRouter } from './auth/routes';
+import { SessionStore } from './auth/session';
 import { resolveDataRoot } from './paths';
 import { FileStorage, HttpError, type CollectionName } from './storage';
 
@@ -57,12 +62,13 @@ function sanitizeImageFilename(originalName: string, detectedType: 'png' | 'jpg'
 }
 
 function readActor(req: Request): { actorName: string; actorRole: UserRole } {
-  const rawName = req.header('x-actor-name');
-  const rawRole = req.header('x-actor-role');
-  const parsedRole = UserRoleSchema.safeParse(rawRole);
+  const user = getAuthUser(req);
+  if (!user) {
+    throw new HttpError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
   return {
-    actorName: rawName && rawName.trim() ? rawName.trim() : 'Officer',
-    actorRole: parsedRole.success ? parsedRole.data : 'admin',
+    actorName: user.name,
+    actorRole: user.role,
   };
 }
 
@@ -76,24 +82,71 @@ function formatZodIssues(err: ZodError) {
 
 export interface CreateAppOptions {
   dataRoot?: string;
+  sessionTtlMs?: number;
+  failureDelayMs?: number;
+  maxLoginAttempts?: number;
+  rateLimitWindowMs?: number;
 }
 
 export function createApp(options: CreateAppOptions = {}) {
   const dataRoot = resolveDataRoot(options.dataRoot);
   const storage = new FileStorage(dataRoot);
+  const credentials = new CredentialStore(dataRoot);
+  const sessions = new SessionStore(options.sessionTtlMs);
+  const rateLimiter = new LoginRateLimiter({
+    failureDelayMs: options.failureDelayMs,
+    maxAttempts: options.maxLoginAttempts,
+    windowMs: options.rateLimitWindowMs,
+  });
+  const { attachSession, requireAuth } = createAuthMiddleware(sessions);
   const app = express();
 
-  app.use(cors());
+  const allowedOrigins = new Set(
+    (process.env.CORS_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        callback(null, !origin || allowedOrigins.has(origin));
+      },
+      credentials: true,
+    }),
+  );
   app.use(express.json({ limit: '5mb' }));
+  app.use(attachSession);
 
-  // Serve uploaded images safely
+  // Block any traversal or direct login.json probing early (including /media/../login.json)
+  app.use((req, res, next) => {
+    const rawUrl = req.originalUrl || req.url;
+    let decodedUrl = rawUrl;
+    try {
+      decodedUrl = decodeURIComponent(rawUrl);
+    } catch {
+      // keep rawUrl if malformed percent-encoding
+    }
+    if (decodedUrl.toLowerCase().includes('login.json')) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied' });
+      return;
+    }
+    if (rawUrl.startsWith('/media') && decodedUrl.includes('..')) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied' });
+      return;
+    }
+    next();
+  });
+
+  // Serve uploaded images safely (authenticated only)
   app.use(
     '/media',
+    requireAuth,
     (_req, res, next) => {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       next();
     },
-    express.static(storage.paths.media),
+    express.static(storage.paths.media, { dotfiles: 'deny' }),
   );
 
   const upload = multer({
@@ -134,6 +187,21 @@ export function createApp(options: CreateAppOptions = {}) {
       next(err);
     }
   });
+
+  // Auth routes (/api/auth/login and /api/auth/me are public; /api/auth/logout requires auth)
+  app.use(
+    '/api/auth',
+    createAuthRouter({
+      credentials,
+      sessions,
+      rateLimiter,
+      requireAuth,
+      sessionTtlMs: options.sessionTtlMs,
+    }),
+  );
+
+  // Protect all remaining /api/* routes
+  app.use('/api', requireAuth);
 
   // Guides list
   app.get('/api/guides', async (req, res, next) => {
@@ -611,9 +679,9 @@ export function createApp(options: CreateAppOptions = {}) {
     console.error('[Server Error]', err);
     res.status(500).json({
       error: 'INTERNAL_ERROR',
-      message: err instanceof Error ? err.message : 'Unexpected server error',
+      message: 'Unexpected server error',
     });
   });
 
-  return { app, storage };
+  return { app, storage, credentials, sessions };
 }
