@@ -1,35 +1,65 @@
 {
   "schema_version": "1.0.0",
-  "id": "gd_01m8tjyszgwr73fap3dp4fjq0t",
-  "slug": "how-to-get-a-tin",
+  "id": "gd_01m8vrkmjsyha8j2fv1vcg1x41",
+  "slug": "dfdsffg",
   "jurisdiction": "LK",
-  "type": "apply",
-  "category": "tax",
-  "service_name": "Taxpayer Identification Number",
-  "variant": "first-time",
+  "type": "renew",
+  "category": "identity",
+  "service_name": "fgdgd",
+  "variant": null,
   "agency_ids": [],
   "documents": [],
   "steps": [
     {
-      "id": "st_01m8tjyszgympv2yh0brrnxgm8",
+      "id": "st_01m8vrkmjs3evw2p62rk3f2dp0",
       "order": 1,
-      "action": "prepare",
+      "action": "verify",
+      "channel": "online",
+      "link": null,
+      "contact_ids": [],
+      "cost": null,
+      "duration": {
+        "min": "PT5M",
+        "max": "PT15M"
+      },
+      "media": [],
+      "applies_when": null
+    },
+    {
+      "id": "st_01m8vrkmjs0q76aj9fq4ayn7tv",
+      "order": 2,
+      "action": "submit",
       "channel": "in_person",
       "link": null,
       "contact_ids": [],
       "cost": null,
       "duration": {
-        "min": "PT15M",
+        "min": "PT20M",
         "max": "PT1H"
       },
       "media": [],
       "applies_when": null
     },
     {
-      "id": "st_01m8tjyszgv2a81kv1vn06q82w",
-      "order": 2,
-      "action": "submit",
-      "channel": "online",
+      "id": "st_01m8vrkmjsfsr02za5494ca5rw",
+      "order": 3,
+      "action": "pay",
+      "channel": "bank",
+      "link": null,
+      "contact_ids": [],
+      "cost": null,
+      "duration": {
+        "min": "PT10M",
+        "max": "PT30M"
+      },
+      "media": [],
+      "applies_when": null
+    },
+    {
+      "id": "st_01m8vrkmjsvh4mjnww2m5w2vx5",
+      "order": 4,
+      "action": "collect",
+      "channel": "in_person",
       "link": null,
       "contact_ids": [],
       "cost": null,
@@ -39,48 +69,9 @@
       },
       "media": [],
       "applies_when": null
-    },
-    {
-      "id": "st_01m8tjyszgj0je4zqszbrjxgec",
-      "order": 3,
-      "action": "pay",
-      "channel": "in_person",
-      "link": null,
-      "contact_ids": [],
-      "cost": null,
-      "duration": {
-        "min": "PT5M",
-        "max": "PT20M"
-      },
-      "media": [],
-      "applies_when": null
-    },
-    {
-      "id": "st_01m8tjyszgw12e0z07bv49s0es",
-      "order": 4,
-      "action": "collect",
-      "channel": "in_person",
-      "link": null,
-      "contact_ids": [],
-      "cost": null,
-      "duration": {
-        "min": "PT15M",
-        "max": "PT30M"
-      },
-      "media": [],
-      "applies_when": null
     }
   ],
-  "costs": [
-    {
-      "id": "cost_01m8tjz87a99pkybaw5ah8r0xg",
-      "type": "fee",
-      "amount": "1000.00",
-      "currency": "LKR",
-      "valid_from": "2026-12-02",
-      "valid_to": null
-    }
-  ],
+  "costs": [],
   "processing_time": {
     "min": "P3D",
     "max": "P14D"
@@ -94,64 +85,60 @@
   "block_order": [
     {
       "kind": "step",
-      "ref_id": "st_01m8tjyszgympv2yh0brrnxgm8"
+      "ref_id": "st_01m8vrkmjs3evw2p62rk3f2dp0"
     },
     {
       "kind": "step",
-      "ref_id": "st_01m8tjyszgv2a81kv1vn06q82w"
+      "ref_id": "st_01m8vrkmjs0q76aj9fq4ayn7tv"
     },
     {
       "kind": "step",
-      "ref_id": "st_01m8tjyszgj0je4zqszbrjxgec"
+      "ref_id": "st_01m8vrkmjsfsr02za5494ca5rw"
     },
     {
       "kind": "step",
-      "ref_id": "st_01m8tjyszgw12e0z07bv49s0es"
+      "ref_id": "st_01m8vrkmjsvh4mjnww2m5w2vx5"
     },
     {
       "kind": "faq",
-      "ref_id": "faq_01m8tjyszgy68np0rtvcyf1wc2"
-    },
-    {
-      "kind": "fee",
-      "ref_id": "cost_01m8tjz87a99pkybaw5ah8r0xg"
+      "ref_id": "faq_01m8vrkmjs9m4qk9g2atbjevev"
     }
   ],
   "review_comments": [],
   "locales": {
     "en-LK": {
       "status": "draft",
-      "title": "How to get a TIN",
-      "summary": "Step-by-step guide to obtaining a Sri Lankan TIN.",
+      "title": "dfdsffg",
+      "summary": "",
       "eligibility": [
         "Sri Lankan citizen or eligible resident"
       ],
       "outcome": "",
       "steps": {
-        "st_01m8tjyszgympv2yh0brrnxgm8": {
-          "title": "Gather supporting documents",
-          "body": "Collect originals and clear photocopies of all required documents listed above before visiting or starting online.",
+        "st_01m8vrkmjs3evw2p62rk3f2dp0": {
+          "title": "Check your renewal eligibility and expiry date",
+          "body": "Confirm your existing reference number and whether medical, inspection, or clearance checks are needed before renewal.",
           "warnings": []
         },
-        "st_01m8tjyszgv2a81kv1vn06q82w": {
-          "title": "Submit your application",
-          "body": "Fill out the official application accurately and upload or hand over your supporting documents.",
+        "st_01m8vrkmjs0q76aj9fq4ayn7tv": {
+          "title": "Submit the renewal form with your old document",
+          "body": "Bring your expiring or expired document along with valid identification.",
           "warnings": []
         },
-        "st_01m8tjyszgj0je4zqszbrjxgec": {
-          "title": "Pay the official application fee",
-          "body": "Pay at the designated counter or authorized payment portal and keep the official receipt safely.",
+        "st_01m8vrkmjsfsr02za5494ca5rw": {
+          "title": "Pay the renewal fee",
+          "body": "Settle the standard renewal fee (and late surcharge if applicable) at the counter or authorized bank.",
           "warnings": []
         },
-        "st_01m8tjyszgw12e0z07bv49s0es": {
-          "title": "Collect your issued document",
-          "body": "Once notified via SMS or receipt date, visit the office or receive your document by registered post.",
+        "st_01m8vrkmjsvh4mjnww2m5w2vx5": {
+          "title": "Receive the renewed document",
+          "body": "Collect the renewed card/certificate or temporary permit while waiting for postal delivery.",
           "warnings": []
         }
       },
       "faqs": [
         {
-          "id": "faq_01m8tjyszgy68np0rtvcyf1wc2",
+          "id": "faq_01m8vrkmjs9m4qk9g2atbjevev",
           "q": "Can someone else submit this on my behalf?",
           "a": "Check with the issuing office whether an authorization letter is accepted."
         }
@@ -188,9 +175,9 @@
     "confidence": "unverified",
     "last_verified": "2026-12-02",
     "next_review_due": "2027-05-31",
-    "created_by": "Chief Editor",
-    "updated_by": "Chief Editor",
-    "created_at": "2026-12-02T05:17:08.976Z",
-    "updated_at": "2026-12-02T05:17:36.063Z"
+    "created_by": "ubala seeya",
+    "updated_by": "ubala seeya",
+    "created_at": "2026-12-02T16:15:08.889Z",
+    "updated_at": "2026-12-02T16:15:08.894Z"
   }
 }
