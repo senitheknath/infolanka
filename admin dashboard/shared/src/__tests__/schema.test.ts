@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { GuideSchema, validateGuideReadiness } from '../index';
+
+describe('GuideSchema', () => {
+  it('accepts a minimal JSON matching the specification with missing locales', () => {
+    const sample = {
+      schema_version: '1.0.0',
+      id: 'gd_01jb0000000000000000000000',
+      slug: 'replace-lost-national-id',
+      jurisdiction: 'LK',
+      type: 'replace',
+      category: 'identity',
+      service_name: 'National Identity Card',
+      variant: 'lost',
+      agency_ids: ['ag_01jb0000000000000000000001'],
+      documents: [
+        {
+          document_id: 'doc_01jb0000000000000000000002',
+          requirement: 'required',
+          note_key: null,
+        },
+      ],
+      steps: [
+        {
+          id: 'st_01jb0000000000000000000003',
+          order: 1,
+          action: 'prepare',
+          channel: 'in_person',
+          link: { url: 'https://example.org/form', kind: 'official' },
+          contact_ids: [],
+          cost: { amount: '1000.00', currency: 'LKR' },
+          duration: { min: 'PT10M', max: 'PT30M' },
+          media: [],
+          applies_when: null,
+        },
+      ],
+      costs: [
+        {
+          id: 'cost_01jb0000000000000000000004',
+          type: 'fee',
+          amount: '1000.00',
+          currency: 'LKR',
+          valid_from: '2026-01-01',
+          valid_to: null,
+        },
+      ],
+      processing_time: { min: 'P3D', max: 'P14D' },
+      validity: { duration: 'P10Y' },
+      related: [],
+      sources: ['src_01jb0000000000000000000005'],
+      locales: {
+        'en-LK': {
+          status: 'draft',
+          title: 'Replace a lost NIC',
+          summary: 'Sample summary',
+          eligibility: ['Citizens aged 15+'],
+          outcome: 'Duplicate NIC',
+          steps: {
+            st_01jb0000000000000000000003: {
+              title: 'Prepare documents',
+              body: 'Bring originals.',
+              warnings: [],
+            },
+          },
+          faqs: [{ q: 'How long?', a: '3 to 14 days' }],
+          common_mistakes: [],
+          search_terms: ['nic'],
+        },
+        'si-LK': { status: 'missing' },
+        'ta-LK': { status: 'missing' },
+      },
+      lifecycle: {
+        status: 'draft',
+        version: 1,
+        confidence: 'official_confirmed',
+        last_verified: '2026-11-01',
+        next_review_due: '2027-05-01',
+        created_by: 'Officer A',
+        updated_by: 'Officer A',
+        created_at: '2026-11-01T00:00:00.000Z',
+        updated_at: '2026-11-01T00:00:00.000Z',
+      },
+    };
+
+    const parsed = GuideSchema.parse(sample);
+    expect(parsed.locales['si-LK'].status).toBe('missing');
+    expect(parsed.steps[0].cost?.amount).toBe('1000.00');
+
+    const readiness = validateGuideReadiness(parsed, { today: '2026-12-02' });
+    expect(readiness.readyToPublish).toBe(true);
+    expect(readiness.warnings.some((w) => w.code === 'MISSING_TRANSLATION_si-LK')).toBe(true);
+  });
+
+  it('flags missing alt text on non-decorative media and missing sources as publish blockers', () => {
+    const parsed = GuideSchema.parse({
+      id: 'gd_01jb0000000000000000000000',
+      slug: 'test-guide',
+      type: 'apply',
+      category: 'other',
+      service_name: 'Test',
+      agency_ids: [],
+      documents: [],
+      steps: [
+        {
+          id: 'st_01jb0000000000000000000001',
+          order: 1,
+          action: 'submit',
+          channel: 'online',
+          media: [{ asset: 'media/sample-1.png', decorative: false }],
+        },
+      ],
+      costs: [],
+      related: [],
+      sources: [],
+      locales: {
+        'en-LK': {
+          status: 'draft',
+          title: 'Test Guide',
+          summary: 'Summary',
+          steps: {
+            st_01jb0000000000000000000001: {
+              title: 'Step 1',
+              body: 'Body text',
+            },
+          },
+        },
+        'si-LK': { status: 'missing' },
+        'ta-LK': { status: 'missing' },
+      },
+      lifecycle: {
+        status: 'draft',
+        version: 1,
+      },
+    });
+
+    const readiness = validateGuideReadiness(parsed);
+    expect(readiness.readyToPublish).toBe(false);
+    expect(readiness.errors.map((e) => e.code)).toContain('MISSING_SOURCE');
+    expect(readiness.errors.map((e) => e.code)).toContain('MISSING_STEP_MEDIA_ALT');
+    expect(readiness.errors.map((e) => e.code)).toContain('MISSING_AGENCY');
+  });
+});

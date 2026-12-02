@@ -1,0 +1,12 @@
+{
+  "id": "ag_01m8tj5f7jvsjsmjj7mv93h1vs",
+  "name": {
+    "en": "[SAMPLE] Sri Lanka Police — Complaint Desk (Placeholder)",
+    "si": "[නියැදිය] ශ්‍රී ලංකා පොලිසිය — පැමිණිලි අංශය",
+    "ta": "[மாதிரி] இலங்கை காவல்துறை — முறைப்பாட்டுப் பிரிவு"
+  },
+  "website": "https://police.example.org",
+  "hotline": "+94 11 000 0102",
+  "email": "complaints-sample@police.example.org",
+  "status": "active"
+}

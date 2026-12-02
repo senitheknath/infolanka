@@ -1,0 +1,20 @@
+{
+  "id": "doc_01m8tj5f7jh2cqezrpsrwftx65",
+  "name": {
+    "en": "[SAMPLE] ICAO-Standard Colour Photographs (2 copies)",
+    "si": "[නියැදිය] වර්ණ ඡායාරූප 2ක් (ICAO ප්‍රමිතිය)",
+    "ta": "[மாதிரி] ICAO தர வண்ணப் புகைப்படங்கள் (2 பிரதிகள்)"
+  },
+  "description": {
+    "en": "Placeholder description: recent studio photos meeting official background and size guidelines.",
+    "si": "නියැදි විස්තරය: මෑතකදී ලබාගත් වර්ණ ඡායාරූප.",
+    "ta": "மாதிரி விளக்கம்: சமீபத்தில் எடுக்கப்பட்ட புகைப்படங்கள்."
+  },
+  "where_to_get": {
+    "en": "Authorized Photo Studio (Sample)",
+    "si": "අනුමත ඡායාරූප ශාලාව (නියැදිය)",
+    "ta": "அங்கீகரிக்கப்பட்ட புகைப்பட நிலையம் (மாதிரி)"
+  },
+  "get_it_guide_id": null,
+  "status": "active"
+}

@@ -1,0 +1,269 @@
+@import 'tailwindcss';
+
+:root,
+[data-theme='light'] {
+  --color-bg-canvas: #f4f7fc;
+  --color-bg-surface: #ffffff;
+  --color-bg-surface-subtle: #eff6ff;
+  --color-bg-header-top: #0095f6;
+  --color-bg-header-bottom: #0068c4;
+
+  --color-action-primary: #005fb8;
+  --color-action-primary-hover: #004e9a;
+  --color-action-primary-soft: #ddefff;
+
+  --color-text-primary: #10182f;
+  --color-text-secondary: #45566a;
+  --color-text-muted: #60758d;
+  --color-text-link: #005fb8;
+  --color-border-subtle: #e1e8f0;
+
+  --color-semantic-success: #117a37;
+  --color-semantic-success-soft: #defcea;
+  --color-semantic-warning: #b45309;
+  --color-semantic-warning-soft: #fef3c7;
+  --color-semantic-danger: #c81e1e;
+  --color-semantic-danger-soft: #fee2e2;
+  --color-semantic-info-purple: #7228d4;
+  --color-semantic-info-purple-soft: #f2e4fd;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --size-tap-min: 48px;
+
+  --font-latin: 'Plus Jakarta Sans', 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --font-sinhala: 'Yaldevi', 'Noto Sans Sinhala', var(--font-latin);
+  --font-tamil: 'Noto Sans Tamil', var(--font-latin);
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --color-bg-canvas: #0c131f;
+  --color-bg-surface: #121e37;
+  --color-bg-surface-subtle: #1a2842;
+  --color-bg-header-top: #0045a1;
+  --color-bg-header-bottom: #0b1222;
+
+  --color-action-primary: #0394f4;
+  --color-action-primary-hover: #25a7fb;
+  --color-action-primary-soft: #1b2945;
+
+  --color-text-primary: #f4f7fc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #92a4ba;
+  --color-text-link: #b7ddff;
+  --color-border-subtle: #243758;
+
+  --color-semantic-success: #66ebb6;
+  --color-semantic-success-soft: #12362a;
+  --color-semantic-warning: #ffb876;
+  --color-semantic-warning-soft: #3a2614;
+  --color-semantic-danger: #ffa1ae;
+  --color-semantic-danger-soft: #3e1922;
+  --color-semantic-info-purple: #b7ddff;
+  --color-semantic-info-purple-soft: #252048;
+
+  color-scheme: dark;
+}
+
+[data-theme='high-contrast'] {
+  --color-bg-canvas: #ffffff;
+  --color-bg-surface: #ffffff;
+  --color-bg-surface-subtle: #ebeff8;
+  --color-bg-header-top: #0046aa;
+  --color-bg-header-bottom: #03449b;
+
+  --color-action-primary: #01429f;
+  --color-action-primary-hover: #003178;
+  --color-action-primary-soft: #d9eeff;
+
+  --color-text-primary: #000000;
+  --color-text-secondary: #10182f;
+  --color-text-muted: #1e283b;
+  --color-text-link: #03409b;
+  --color-border-subtle: #0f172a;
+
+  --color-semantic-success: #117a37;
+  --color-semantic-success-soft: #dffcf0;
+  --color-semantic-warning: #7f2f0a;
+  --color-semantic-warning-soft: #fdebd3;
+  --color-semantic-danger: #c81e1e;
+  --color-semantic-danger-soft: #fee2e2;
+  --color-semantic-info-purple: #6e26dc;
+  --color-semantic-info-purple-soft: #efe3ff;
+
+  color-scheme: light;
+}
+
+@theme {
+  --color-canvas: var(--color-bg-canvas);
+  --color-surface: var(--color-bg-surface);
+  --color-surface-subtle: var(--color-bg-surface-subtle);
+  --color-header-top: var(--color-bg-header-top);
+  --color-header-bottom: var(--color-bg-header-bottom);
+  --color-primary: var(--color-action-primary);
+  --color-primary-hover: var(--color-action-primary-hover);
+  --color-primary-soft: var(--color-action-primary-soft);
+  --color-ink: var(--color-text-primary);
+  --color-ink-secondary: var(--color-text-secondary);
+  --color-ink-muted: var(--color-text-muted);
+  --color-ink-link: var(--color-text-link);
+  --color-border-subtle: var(--color-border-subtle);
+  --color-success: var(--color-semantic-success);
+  --color-success-soft: var(--color-semantic-success-soft);
+  --color-warning: var(--color-semantic-warning);
+  --color-warning-soft: var(--color-semantic-warning-soft);
+  --color-danger: var(--color-semantic-danger);
+  --color-danger-soft: var(--color-semantic-danger-soft);
+  --color-info-purple: var(--color-semantic-info-purple);
+  --color-info-purple-soft: var(--color-semantic-info-purple-soft);
+
+  --font-sans: var(--font-latin);
+  --font-sinhala: var(--font-sinhala);
+  --font-tamil: var(--font-tamil);
+}
+
+html,
+body {
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-latin);
+  -webkit-font-smoothing: antialiased;
+  margin: 0;
+}
+
+.lang-si,
+[lang='si'],
+[lang='si-LK'] {
+  font-family: var(--font-sinhala);
+  line-height: 1.71;
+}
+
+.lang-ta,
+[lang='ta'],
+[lang='ta-LK'] {
+  font-family: var(--font-tamil);
+  line-height: 1.71;
+}
+
+.brand-header-gradient {
+  background: linear-gradient(
+    135deg,
+    var(--color-bg-header-top) 0%,
+    var(--color-bg-header-bottom) 100%
+  );
+}
+
+/* WCAG AA visible focus ring */
+*:focus-visible {
+  outline: 2px solid var(--color-action-primary);
+  outline-offset: 2px;
+}
+
+/* Skip link for keyboard users */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--color-action-primary);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
+}
+
+/* TipTap / Markdown prose inside blocks and citizen preview */
+.prose-citizen {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--color-text-primary);
+}
+.prose-citizen p {
+  margin: 0.45em 0;
+}
+.prose-citizen p:first-child {
+  margin-top: 0;
+}
+.prose-citizen p:last-child {
+  margin-bottom: 0;
+}
+.prose-citizen ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0.45em 0;
+}
+.prose-citizen ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  margin: 0.45em 0;
+}
+.prose-citizen a {
+  color: var(--color-text-link);
+  text-decoration: underline;
+  font-weight: 500;
+}
+.prose-citizen blockquote {
+  margin: 0.6em 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--color-action-primary);
+  background: var(--color-bg-surface-subtle);
+}
+.prose-citizen blockquote[data-callout='warning'] {
+  border-left-color: var(--color-semantic-warning);
+  background: var(--color-semantic-warning-soft);
+}
+.prose-citizen blockquote[data-callout='info'] {
+  border-left-color: var(--color-action-primary);
+  background: var(--color-action-primary-soft);
+}
+
+/* TipTap editor canvas */
+.tiptap-editor .ProseMirror {
+  min-height: 96px;
+  padding: 10px 12px;
+  outline: none;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+}
+.tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--color-text-muted);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+.tiptap-editor .ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.35rem;
+  margin: 0.4em 0;
+}
+.tiptap-editor .ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.35rem;
+  margin: 0.4em 0;
+}
+.tiptap-editor .ProseMirror a {
+  color: var(--color-text-link);
+  text-decoration: underline;
+}
+.tiptap-editor .ProseMirror blockquote {
+  margin: 0.5em 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--color-action-primary);
+  background: var(--color-action-primary-soft);
+}
+.tiptap-editor .ProseMirror blockquote[data-callout='warning'] {
+  border-left-color: var(--color-semantic-warning);
+  background: var(--color-semantic-warning-soft);
+}

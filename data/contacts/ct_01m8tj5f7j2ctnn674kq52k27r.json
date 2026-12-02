@@ -1,0 +1,23 @@
+{
+  "id": "ct_01m8tj5f7j2ctnn674kq52k27r",
+  "type": "office",
+  "agency_id": "ag_01m8tj5f7gt79egped7cz5qmxz",
+  "label": {
+    "en": "[SAMPLE] Main Identity Office Counter (Placeholder)",
+    "si": "[නියැදිය] ප්‍රධාන හැඳුනුම්පත් කාර්යාලය",
+    "ta": "[மாதிரி] தலைமை அடையாள அலுவலகம்"
+  },
+  "value": "011 000 0103",
+  "hours": "Mon–Fri 08:30–15:30 (Sample hours)",
+  "address": {
+    "en": "100 Sample Civic Tower, Battaramulla (Placeholder Address)",
+    "si": "100 නියැදි ගොඩනැගිල්ල, බත්තරමුල්ල (නියැදි ලිපිනය)",
+    "ta": "100 மாதிரி கட்டிடம், பத்தரமுல்லை (மாதிரி முகவரி)"
+  },
+  "geo": {
+    "lat": 6.8995,
+    "lng": 79.9186
+  },
+  "status": "active",
+  "last_verified": "2026-12-02"
+}

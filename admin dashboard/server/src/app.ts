@@ -1,0 +1,569 @@
+import path from 'node:path';
+import cors from 'cors';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
+import { ZodError } from 'zod';
+import { UserRoleSchema, type UserRole } from '../../shared/src/index';
+import { PathTraversalError, resolveInsideRoot, writeBufferAtomic } from './atomicFs';
+import { resolveDataRoot } from './paths';
+import { FileStorage, HttpError, type CollectionName } from './storage';
+
+const ALLOWED_IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
+const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+function verifyImageMagicBytes(buf: Buffer): 'png' | 'jpg' | 'webp' | null {
+  if (buf.length < 12) return null;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return 'png';
+  }
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return 'jpg';
+  }
+  // WEBP: RIFF .... WEBP
+  if (
+    buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buf.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'webp';
+  }
+  return null;
+}
+
+function sanitizeImageFilename(originalName: string, detectedType: 'png' | 'jpg' | 'webp'): string {
+  const parsed = path.parse(originalName);
+  const safeBase = parsed.name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+
+  const stamp = Date.now().toString(36);
+  const rand = Math.random().toString(36).slice(2, 6);
+  const ext = detectedType === 'jpg' ? '.jpg' : `.${detectedType}`;
+  return `${safeBase || 'image'}-${stamp}-${rand}${ext}`;
+}
+
+function readActor(req: Request): { actorName: string; actorRole: UserRole } {
+  const rawName = req.header('x-actor-name');
+  const rawRole = req.header('x-actor-role');
+  const parsedRole = UserRoleSchema.safeParse(rawRole);
+  return {
+    actorName: rawName && rawName.trim() ? rawName.trim() : 'Officer',
+    actorRole: parsedRole.success ? parsedRole.data : 'admin',
+  };
+}
+
+function formatZodIssues(err: ZodError) {
+  return err.issues.map((issue) => ({
+    path: issue.path.join('.'),
+    message: issue.message,
+    code: issue.code,
+  }));
+}
+
+export interface CreateAppOptions {
+  dataRoot?: string;
+}
+
+export function createApp(options: CreateAppOptions = {}) {
+  const dataRoot = resolveDataRoot(options.dataRoot);
+  const storage = new FileStorage(dataRoot);
+  const app = express();
+
+  app.use(cors());
+  app.use(express.json({ limit: '5mb' }));
+
+  // Serve uploaded images safely
+  app.use(
+    '/media',
+    (_req, res, next) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      next();
+    },
+    express.static(storage.paths.media),
+  );
+
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      if (!ALLOWED_IMAGE_EXT.has(ext) || !ALLOWED_IMAGE_MIME.has(file.mimetype)) {
+        cb(new HttpError(400, 'INVALID_FILE_TYPE', 'Only PNG, JPG, and WebP images are allowed.'));
+        return;
+      }
+      cb(null, true);
+    },
+  });
+
+  app.get('/api/health', async (_req, res, next) => {
+    try {
+      await storage.ensureInitialized();
+      const [index, contacts, agencies, documents, sources] = await Promise.all([
+        storage.getIndex(),
+        storage.listCollection('contacts'),
+        storage.listCollection('agencies'),
+        storage.listCollection('documents'),
+        storage.listCollection('sources'),
+      ]);
+      res.json({
+        ok: true,
+        dataRoot: storage.paths.root,
+        counts: {
+          guides: index.length,
+          contacts: contacts.length,
+          agencies: agencies.length,
+          documents: documents.length,
+          sources: sources.length,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Guides list
+  app.get('/api/guides', async (req, res, next) => {
+    try {
+      const items = await storage.getIndex();
+      if (req.query.full === 'true') {
+        const full = await storage.listGuides();
+        res.json({
+          items,
+          guides: full.map((f) => ({ guide: f.item, revision: f.revision })),
+          total: items.length,
+        });
+        return;
+      }
+      res.json({ items, total: items.length });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Create guide
+  app.post('/api/guides', async (req, res, next) => {
+    try {
+      const { actorName } = readActor(req);
+      const body =
+        req.body && typeof req.body === 'object' && 'guide' in req.body
+          ? (req.body as { guide: unknown }).guide
+          : req.body;
+      const result = await storage.createGuide(body, actorName);
+      res.status(201).json({
+        guide: result.guide,
+        revision: result.revision,
+        has_published: result.guide.lifecycle.status === 'published',
+        versions: [],
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Guide usage (also accepts shared entity IDs ct_/ag_/doc_/src_)
+  app.get('/api/guides/:id/usage', async (req, res, next) => {
+    try {
+      const id = String(req.params.id);
+      const usedIn = await storage.getItemUsage(id);
+      res.json({
+        id,
+        used_in_count: usedIn.length,
+        used_in_guides: usedIn,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Guide versions list
+  app.get('/api/guides/:id/versions', async (req, res, next) => {
+    try {
+      const versions = await storage.listVersions(String(req.params.id));
+      res.json({ versions });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Specific version snapshot
+  app.get('/api/guides/:id/versions/:version', async (req, res, next) => {
+    try {
+      const versionNum = Number(req.params.version);
+      if (!Number.isInteger(versionNum) || versionNum < 1) {
+        throw new HttpError(400, 'INVALID_VERSION', 'Version must be a positive integer');
+      }
+      const guide = await storage.getVersion(String(req.params.id), versionNum);
+      if (!guide) {
+        throw new HttpError(404, 'VERSION_NOT_FOUND', `Version ${versionNum} not found`);
+      }
+      res.json({ guide });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Publish guide
+  app.post('/api/guides/:id/publish', async (req, res, next) => {
+    try {
+      const { actorName, actorRole } = readActor(req);
+      const result = await storage.publishGuide(String(req.params.id), {
+        actorName,
+        actorRole,
+      });
+      const versions = await storage.listVersions(result.guide.id);
+      res.json({
+        guide: result.guide,
+        revision: result.revision,
+        has_published: true,
+        versions,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Approve guide (anti-self-approval enforced)
+  app.post('/api/guides/:id/approve', async (req, res, next) => {
+    try {
+      const { actorName, actorRole } = readActor(req);
+      const found = await storage.findGuideByIdOrSlug(String(req.params.id));
+      if (!found) {
+        throw new HttpError(404, 'NOT_FOUND', 'Guide not found');
+      }
+      const updated = await storage.updateGuide(
+        found.guide.slug,
+        {
+          ...found.guide,
+          lifecycle: {
+            ...found.guide.lifecycle,
+            status: 'approved',
+          },
+        },
+        {
+          expectedRevision: found.revision,
+          actorName,
+          actorRole,
+        },
+      );
+      res.json(updated);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Restore guide version
+  app.post('/api/guides/:id/restore/:version', async (req, res, next) => {
+    try {
+      const versionNum = Number(req.params.version);
+      if (!Number.isInteger(versionNum) || versionNum < 1) {
+        throw new HttpError(400, 'INVALID_VERSION', 'Version must be a positive integer');
+      }
+      const { actorName } = readActor(req);
+      const result = await storage.restoreVersion(String(req.params.id), versionNum, actorName);
+      const versions = await storage.listVersions(result.guide.id);
+      res.json({
+        guide: result.guide,
+        revision: result.revision,
+        has_published: true,
+        versions,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Get single guide by slug
+  app.get('/api/guides/:slug', async (req, res, next) => {
+    try {
+      const result = await storage.getGuideBySlug(String(req.params.slug));
+      if (!result) {
+        throw new HttpError(404, 'NOT_FOUND', `Guide "${req.params.slug}" not found`);
+      }
+      const versions = await storage.listVersions(result.guide.id);
+      res.setHeader('ETag', result.revision);
+      res.json({
+        guide: result.guide,
+        revision: result.revision,
+        has_published: result.has_published,
+        versions,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Update guide by slug
+  app.put('/api/guides/:slug', async (req, res, next) => {
+    try {
+      const { actorName, actorRole } = readActor(req);
+      const bodyObj = req.body as Record<string, unknown>;
+      const guidePayload =
+        bodyObj && typeof bodyObj === 'object' && 'guide' in bodyObj ? bodyObj.guide : bodyObj;
+      const expectedRevision =
+        (bodyObj && typeof bodyObj.expected_revision === 'string'
+          ? bodyObj.expected_revision
+          : undefined) ?? req.header('if-match');
+      const force = Boolean(bodyObj && bodyObj.force === true);
+
+      const result = await storage.updateGuide(String(req.params.slug), guidePayload, {
+        expectedRevision,
+        force,
+        actorName,
+        actorRole,
+      });
+      const versions = await storage.listVersions(result.guide.id);
+      res.setHeader('ETag', result.revision);
+      res.json({
+        guide: result.guide,
+        revision: result.revision,
+        has_published: result.has_published,
+        versions,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Archive guide (move to _trash)
+  app.delete('/api/guides/:slug', async (req, res, next) => {
+    try {
+      const result = await storage.archiveGuide(String(req.params.slug));
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Shared entity CRUD factory
+  const registerCollectionRoutes = (collection: CollectionName) => {
+    app.get(`/api/${collection}`, async (_req, res, next) => {
+      try {
+        const records = await storage.listCollection(collection);
+        const itemsWithUsage = await Promise.all(
+          records.map(async (r) => {
+            const id = (r.item as { id: string }).id;
+            const usage = await storage.getItemUsage(id);
+            return {
+              ...r.item,
+              revision: r.revision,
+              used_in_count: usage.length,
+              used_in_guides: usage,
+            };
+          }),
+        );
+        res.json({ items: itemsWithUsage, total: itemsWithUsage.length });
+      } catch (err) {
+        next(err);
+      }
+    });
+
+    app.get(`/api/${collection}/:id`, async (req, res, next) => {
+      try {
+        const record = await storage.getCollectionItem(collection, String(req.params.id));
+        if (!record) {
+          throw new HttpError(404, 'NOT_FOUND', `${collection} item not found`);
+        }
+        const usage = await storage.getItemUsage(String(req.params.id));
+        res.json({
+          item: record.item,
+          revision: record.revision,
+          used_in_count: usage.length,
+          used_in_guides: usage,
+        });
+      } catch (err) {
+        next(err);
+      }
+    });
+
+    app.post(`/api/${collection}`, async (req, res, next) => {
+      try {
+        const payload =
+          req.body && typeof req.body === 'object' && 'item' in req.body
+            ? (req.body as { item: unknown }).item
+            : req.body;
+        const created = await storage.createCollectionItem(collection, payload);
+        res.status(201).json({
+          item: created.item,
+          revision: created.revision,
+          used_in_count: 0,
+          used_in_guides: [],
+        });
+      } catch (err) {
+        next(err);
+      }
+    });
+
+    app.put(`/api/${collection}/:id`, async (req, res, next) => {
+      try {
+        const bodyObj = req.body as Record<string, unknown>;
+        const payload =
+          bodyObj && typeof bodyObj === 'object' && 'item' in bodyObj ? bodyObj.item : bodyObj;
+        const expectedRevision =
+          bodyObj && typeof bodyObj.expected_revision === 'string'
+            ? bodyObj.expected_revision
+            : req.header('if-match');
+        const updated = await storage.updateCollectionItem(
+          collection,
+          String(req.params.id),
+          payload,
+          expectedRevision,
+        );
+        const usage = await storage.getItemUsage(String(req.params.id));
+        res.json({
+          item: updated.item,
+          revision: updated.revision,
+          used_in_count: usage.length,
+          used_in_guides: usage,
+        });
+      } catch (err) {
+        next(err);
+      }
+    });
+
+    app.delete(`/api/${collection}/:id`, async (req, res, next) => {
+      try {
+        const result = await storage.deleteCollectionItem(collection, String(req.params.id));
+        res.json({ ok: true, ...result });
+      } catch (err) {
+        next(err);
+      }
+    });
+  };
+
+  registerCollectionRoutes('contacts');
+  registerCollectionRoutes('agencies');
+  registerCollectionRoutes('documents');
+  registerCollectionRoutes('sources');
+
+  // Global fuzzy search
+  app.get('/api/search', async (req, res, next) => {
+    try {
+      const q = typeof req.query.q === 'string' ? req.query.q : '';
+      const results = await storage.searchAll(q);
+      res.json({ query: q, results });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Media management
+  app.get('/api/media', async (_req, res, next) => {
+    try {
+      const items = await storage.listMedia();
+      res.json({ items, total: items.length });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/media', upload.single('file'), async (req, res, next) => {
+    try {
+      await storage.ensureInitialized();
+      if (!req.file) {
+        throw new HttpError(400, 'NO_FILE', 'Upload a PNG, JPG, or WebP file under field "file"');
+      }
+      const detected = verifyImageMagicBytes(req.file.buffer);
+      if (!detected) {
+        throw new HttpError(
+          400,
+          'INVALID_IMAGE_CONTENT',
+          'File content does not match a valid PNG, JPEG, or WebP image.',
+        );
+      }
+      const filename = sanitizeImageFilename(req.file.originalname, detected);
+      const destPath = resolveInsideRoot(storage.paths.media, filename);
+      await writeBufferAtomic(destPath, req.file.buffer);
+
+      res.status(201).json({
+        filename,
+        asset: `media/${filename}`,
+        url: `/media/${filename}`,
+        size: req.file.buffer.length,
+        mime: req.file.mimetype,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/media/:filename', async (req, res, next) => {
+    try {
+      const result = await storage.deleteMedia(String(req.params.filename));
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Reports
+  app.get('/api/reports', async (_req, res, next) => {
+    try {
+      const report = await storage.generateReports();
+      res.json(report);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Central error handler
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof ZodError) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Validation failed. Please check the highlighted fields.',
+        fieldErrors: formatZodIssues(err),
+      });
+      return;
+    }
+
+    if (err instanceof multer.MulterError) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      const message =
+        err.code === 'LIMIT_FILE_SIZE' ? 'Image exceeds the 5 MB upload limit.' : err.message;
+      res.status(status).json({
+        error: err.code,
+        message,
+      });
+      return;
+    }
+
+    if (err instanceof PathTraversalError) {
+      res.status(400).json({
+        error: 'PATH_TRAVERSAL',
+        message: err.message,
+      });
+      return;
+    }
+
+    if (err instanceof HttpError) {
+      res.status(err.status).json({
+        error: err.code,
+        message: err.message,
+        details: err.details,
+      });
+      return;
+    }
+
+    console.error('[Server Error]', err);
+    res.status(500).json({
+      error: 'INTERNAL_ERROR',
+      message: err instanceof Error ? err.message : 'Unexpected server error',
+    });
+  });
+
+  return { app, storage };
+}

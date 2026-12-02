@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import {
+  formatDurationRange,
+  isValidSriLankanPhone,
+  parseDurationRange,
+  parseDurationSingle,
+  parseFriendlyAmount,
+  sanitizeMarkdown,
+} from '../parsers';
+
+describe('parseFriendlyAmount', () => {
+  it('normalizes commas, currency prefixes, and decimals into LKR strings', () => {
+    expect(parseFriendlyAmount('1,000')).toEqual({ amount: '1000.00', currency: 'LKR' });
+    expect(parseFriendlyAmount('LKR 2,500.5')).toEqual({ amount: '2500.50', currency: 'LKR' });
+    expect(parseFriendlyAmount('Rs. 350')).toEqual({ amount: '350.00', currency: 'LKR' });
+    expect(parseFriendlyAmount('Free')).toEqual({ amount: '0.00', currency: 'LKR' });
+    expect(parseFriendlyAmount('0')).toEqual({ amount: '0.00', currency: 'LKR' });
+  });
+
+  it('rejects negative or malformed amounts', () => {
+    expect(parseFriendlyAmount('-500')).toBeNull();
+    expect(parseFriendlyAmount('abc')).toBeNull();
+    expect(parseFriendlyAmount('')).toBeNull();
+  });
+});
+
+describe('ISO 8601 duration parsing & formatting', () => {
+  it('parses friendly single durations', () => {
+    expect(parseDurationSingle('2 weeks')).toBe('P14D');
+    expect(parseDurationSingle('10 years')).toBe('P10Y');
+    expect(parseDurationSingle('30 mins')).toBe('PT30M');
+    expect(parseDurationSingle('1.5 hours')).toBe('PT1H30M');
+    expect(parseDurationSingle('P3D')).toBe('P3D');
+  });
+
+  it('parses friendly range inputs into { min, max }', () => {
+    expect(parseDurationRange('3 to 14 days')).toEqual({ min: 'P3D', max: 'P14D' });
+    expect(parseDurationRange('10 - 30 minutes')).toEqual({ min: 'PT10M', max: 'PT30M' });
+    expect(parseDurationRange('1 hour to 2 days')).toEqual({ min: 'PT1H', max: 'P2D' });
+    expect(parseDurationRange('2 weeks')).toEqual({ min: 'P14D', max: 'P14D' });
+  });
+
+  it('formats duration ranges back into human strings', () => {
+    expect(formatDurationRange({ min: 'P3D', max: 'P14D' }, 'en-LK')).toBe('3 days to 14 days');
+    expect(formatDurationRange({ min: 'P14D', max: 'P14D' }, 'en-LK')).toBe('14 days');
+  });
+});
+
+describe('isValidSriLankanPhone', () => {
+  it('accepts valid Sri Lankan numbers and government hotlines', () => {
+    expect(isValidSriLankanPhone('1919')).toBe(true);
+    expect(isValidSriLankanPhone('+94 11 234 5678')).toBe(true);
+    expect(isValidSriLankanPhone('011-2345678')).toBe(true);
+    expect(isValidSriLankanPhone('077 123 4567')).toBe(true);
+  });
+
+  it('rejects malformed numbers', () => {
+    expect(isValidSriLankanPhone('12345')).toBe(false);
+    expect(isValidSriLankanPhone('+1 555 234 5678')).toBe(false);
+    expect(isValidSriLankanPhone('not-a-phone')).toBe(false);
+  });
+});
+
+describe('sanitizeMarkdown', () => {
+  it('strips raw HTML and unsafe javascript: links while keeping safe markdown', () => {
+    const dirty =
+      'Visit <b>office</b> <script>alert(1)</script> or [click](javascript:alert(1)) or [official](https://example.org).';
+    const clean = sanitizeMarkdown(dirty);
+    expect(clean).toBe('Visit office  or click or [official](https://example.org).');
+  });
+});

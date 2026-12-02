@@ -1,0 +1,20 @@
+{
+  "id": "ct_01m8tj5f7jn761m7qvcnp6k641",
+  "type": "hotline",
+  "agency_id": "ag_01m8tj5f7gt79egped7cz5qmxz",
+  "label": {
+    "en": "[SAMPLE] NIC Citizen Helpline (Placeholder)",
+    "si": "[නියැදිය] ජාතික හැඳුනුම්පත් උපකාරක සේවාව",
+    "ta": "[மாதிரி] தேசிய அடையாள அட்டை உதவி எண்"
+  },
+  "value": "+94 11 000 0101",
+  "hours": "Mon–Fri 08:30–16:15 (Sample hours)",
+  "address": {
+    "en": "",
+    "si": "",
+    "ta": ""
+  },
+  "geo": null,
+  "status": "active",
+  "last_verified": "2026-12-02"
+}

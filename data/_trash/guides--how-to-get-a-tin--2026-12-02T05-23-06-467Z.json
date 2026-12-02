@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0.0",
+  "id": "gd_01m8tjyszgwr73fap3dp4fjq0t",
+  "slug": "how-to-get-a-tin",
+  "jurisdiction": "LK",
+  "type": "apply",
+  "category": "tax",
+  "service_name": "Taxpayer Identification Number",
+  "variant": "first-time",
+  "agency_ids": [],
+  "documents": [],
+  "steps": [
+    {
+      "id": "st_01m8tjyszgympv2yh0brrnxgm8",
+      "order": 1,
+      "action": "prepare",
+      "channel": "in_person",
+      "link": null,
+      "contact_ids": [],
+      "cost": null,
+      "duration": {
+        "min": "PT15M",
+        "max": "PT1H"
+      },
+      "media": [],
+      "applies_when": null
+    },
+    {
+      "id": "st_01m8tjyszgv2a81kv1vn06q82w",
+      "order": 2,
+      "action": "submit",
+      "channel": "online",
+      "link": null,
+      "contact_ids": [],
+      "cost": null,
+      "duration": {
+        "min": "PT15M",
+        "max": "PT45M"
+      },
+      "media": [],
+      "applies_when": null
+    },
+    {
+      "id": "st_01m8tjyszgj0je4zqszbrjxgec",
+      "order": 3,
+      "action": "pay",
+      "channel": "in_person",
+      "link": null,
+      "contact_ids": [],
+      "cost": null,
+      "duration": {
+        "min": "PT5M",
+        "max": "PT20M"
+      },
+      "media": [],
+      "applies_when": null
+    },
+    {
+      "id": "st_01m8tjyszgw12e0z07bv49s0es",
+      "order": 4,
+      "action": "collect",
+      "channel": "in_person",
+      "link": null,
+      "contact_ids": [],
+      "cost": null,
+      "duration": {
+        "min": "PT15M",
+        "max": "PT30M"
+      },
+      "media": [],
+      "applies_when": null
+    }
+  ],
+  "costs": [
+    {
+      "id": "cost_01m8tjz87a99pkybaw5ah8r0xg",
+      "type": "fee",
+      "amount": "1000.00",
+      "currency": "LKR",
+      "valid_from": "2026-12-02",
+      "valid_to": null
+    }
+  ],
+  "processing_time": {
+    "min": "P3D",
+    "max": "P14D"
+  },
+  "validity": null,
+  "related": [],
+  "sources": [],
+  "contact_ids": [],
+  "callouts": [],
+  "media": [],
+  "block_order": [
+    {
+      "kind": "step",
+      "ref_id": "st_01m8tjyszgympv2yh0brrnxgm8"
+    },
+    {
+      "kind": "step",
+      "ref_id": "st_01m8tjyszgv2a81kv1vn06q82w"
+    },
+    {
+      "kind": "step",
+      "ref_id": "st_01m8tjyszgj0je4zqszbrjxgec"
+    },
+    {
+      "kind": "step",
+      "ref_id": "st_01m8tjyszgw12e0z07bv49s0es"
+    },
+    {
+      "kind": "faq",
+      "ref_id": "faq_01m8tjyszgy68np0rtvcyf1wc2"
+    },
+    {
+      "kind": "fee",
+      "ref_id": "cost_01m8tjz87a99pkybaw5ah8r0xg"
+    }
+  ],
+  "review_comments": [],
+  "locales": {
+    "en-LK": {
+      "status": "draft",
+      "title": "How to get a TIN",
+      "summary": "Step-by-step guide to obtaining a Sri Lankan TIN.",
+      "eligibility": [
+        "Sri Lankan citizen or eligible resident"
+      ],
+      "outcome": "",
+      "steps": {
+        "st_01m8tjyszgympv2yh0brrnxgm8": {
+          "title": "Gather supporting documents",
+          "body": "Collect originals and clear photocopies of all required documents listed above before visiting or starting online.",
+          "warnings": []
+        },
+        "st_01m8tjyszgv2a81kv1vn06q82w": {
+          "title": "Submit your application",
+          "body": "Fill out the official application accurately and upload or hand over your supporting documents.",
+          "warnings": []
+        },
+        "st_01m8tjyszgj0je4zqszbrjxgec": {
+          "title": "Pay the official application fee",
+          "body": "Pay at the designated counter or authorized payment portal and keep the official receipt safely.",
+          "warnings": []
+        },
+        "st_01m8tjyszgw12e0z07bv49s0es": {
+          "title": "Collect your issued document",
+          "body": "Once notified via SMS or receipt date, visit the office or receive your document by registered post.",
+          "warnings": []
+        }
+      },
+      "faqs": [
+        {
+          "id": "faq_01m8tjyszgy68np0rtvcyf1wc2",
+          "q": "Can someone else submit this on my behalf?",
+          "a": "Check with the issuing office whether an authorization letter is accepted."
+        }
+      ],
+      "common_mistakes": [],
+      "search_terms": []
+    },
+    "si-LK": {
+      "status": "missing",
+      "title": "",
+      "summary": "",
+      "eligibility": [],
+      "outcome": "",
+      "steps": {},
+      "faqs": [],
+      "common_mistakes": [],
+      "search_terms": []
+    },
+    "ta-LK": {
+      "status": "missing",
+      "title": "",
+      "summary": "",
+      "eligibility": [],
+      "outcome": "",
+      "steps": {},
+      "faqs": [],
+      "common_mistakes": [],
+      "search_terms": []
+    }
+  },
+  "lifecycle": {
+    "status": "draft",
+    "version": 1,
+    "confidence": "unverified",
+    "last_verified": "2026-12-02",
+    "next_review_due": "2027-05-31",
+    "created_by": "Chief Editor",
+    "updated_by": "Chief Editor",
+    "created_at": "2026-12-02T05:17:08.976Z",
+    "updated_at": "2026-12-02T05:17:36.063Z"
+  }
+}
