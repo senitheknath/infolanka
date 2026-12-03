@@ -178,7 +178,6 @@ export function CitizenPreviewPane({
                 interactionMode={interactionMode}
                 activeBlockId={activeBlockId}
                 onSelectBlock={onSelectBlock}
-                onLocaleChange={onLocaleChange}
               />
             </div>
           </div>

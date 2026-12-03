@@ -242,31 +242,6 @@ export function createApp(options: CreateAppOptions = {}) {
     }
   });
 
-  // Guide usage (also accepts shared entity IDs ct_/ag_/doc_/src_)
-  app.get('/api/guides/:id/usage', async (req, res, next) => {
-    try {
-      const id = String(req.params.id);
-      const usedIn = await storage.getItemUsage(id);
-      res.json({
-        id,
-        used_in_count: usedIn.length,
-        used_in_guides: usedIn,
-      });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // Guide versions list
-  app.get('/api/guides/:id/versions', async (req, res, next) => {
-    try {
-      const versions = await storage.listVersions(String(req.params.id));
-      res.json({ versions });
-    } catch (err) {
-      next(err);
-    }
-  });
-
   // Specific version snapshot
   app.get('/api/guides/:id/versions/:version', async (req, res, next) => {
     try {
@@ -450,24 +425,6 @@ export function createApp(options: CreateAppOptions = {}) {
           }),
         );
         res.json({ items: itemsWithUsage, total: itemsWithUsage.length });
-      } catch (err) {
-        next(err);
-      }
-    });
-
-    app.get(`/api/${collection}/:id`, async (req, res, next) => {
-      try {
-        const record = await storage.getCollectionItem(collection, String(req.params.id));
-        if (!record) {
-          throw new HttpError(404, 'NOT_FOUND', `${collection} item not found`);
-        }
-        const usage = await storage.getItemUsage(String(req.params.id));
-        res.json({
-          item: record.item,
-          revision: record.revision,
-          used_in_count: usage.length,
-          used_in_guides: usage,
-        });
       } catch (err) {
         next(err);
       }

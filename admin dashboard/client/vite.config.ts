@@ -32,5 +32,20 @@ export default defineConfig({
   build: {
     outDir: path.resolve(rootDir, 'dist/client'),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (
+            id.includes('node_modules/prosemirror-') ||
+            id.includes('node_modules/@tiptap/core') ||
+            id.includes('node_modules/@tiptap/pm') ||
+            id.includes('node_modules/@tiptap/starter-kit') ||
+            id.includes('node_modules/@tiptap/extension-')
+          ) {
+            return 'editor-vendor';
+          }
+        },
+      },
+    },
   },
 });

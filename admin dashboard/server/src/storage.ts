@@ -606,17 +606,13 @@ export class FileStorage {
       this.assertCanApprove(found.guide, actor, role);
     }
 
-    const [contacts, agencies, documents, sources] = await Promise.all([
+    const [contacts, sources] = await Promise.all([
       this.listCollection('contacts'),
-      this.listCollection('agencies'),
-      this.listCollection('documents'),
       this.listCollection('sources'),
     ]);
 
     const readiness = validateGuideReadiness(found.guide, {
       contacts: contacts.map((c) => c.item),
-      agencies: agencies.map((a) => a.item),
-      documents: documents.map((d) => d.item),
       sources: sources.map((s) => s.item),
     });
 
@@ -996,25 +992,6 @@ export class FileStorage {
     const schema = this.getCollectionSchema(collection);
     const records = await this.listJsonDir(dir, (raw) => schema.parse(raw) as EntityTypeMap[K]);
     return records.map(({ item, revision }) => ({ item, revision }));
-  }
-
-  async getCollectionItem<K extends CollectionName>(
-    collection: K,
-    id: string,
-  ): Promise<StoredRecord<EntityTypeMap[K]> | null> {
-    await this.ensureInitialized();
-    if (!isSafeIdentifier(id)) {
-      throw new HttpError(400, 'INVALID_ID', 'Invalid identifier');
-    }
-    const dir = this.paths[collection];
-    const targetPath = resolveInsideRoot(dir, `${id}.json`);
-    const loaded = await readJsonFile<unknown>(targetPath);
-    if (!loaded) return null;
-    const schema = this.getCollectionSchema(collection);
-    return {
-      item: schema.parse(loaded.data) as EntityTypeMap[K],
-      revision: loaded.revision,
-    };
   }
 
   private getActivityEntityType(collection: CollectionName): ActivityLogEntry['entity_type'] {

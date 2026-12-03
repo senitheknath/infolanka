@@ -47,23 +47,20 @@ function verifyScryptPassword(password: string, storedHash: string): boolean {
 
 const DUMMY_SCRYPT_HASH = hashPassword('taprofind-constant-time-dummy');
 
-function extractAccountsList(raw: unknown): {
-  list: RawAccountRecord[];
-  containerType: 'array' | 'accounts' | 'users' | 'single';
-} | null {
+function extractAccountsList(raw: unknown): RawAccountRecord[] | null {
   if (Array.isArray(raw)) {
-    return { list: raw as RawAccountRecord[], containerType: 'array' };
+    return raw as RawAccountRecord[];
   }
   if (raw && typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
     if (Array.isArray(obj.accounts)) {
-      return { list: obj.accounts as RawAccountRecord[], containerType: 'accounts' };
+      return obj.accounts as RawAccountRecord[];
     }
     if (Array.isArray(obj.users)) {
-      return { list: obj.users as RawAccountRecord[], containerType: 'users' };
+      return obj.users as RawAccountRecord[];
     }
     if (typeof obj.username === 'string' || typeof obj.id === 'string') {
-      return { list: [obj as RawAccountRecord], containerType: 'single' };
+      return [obj as RawAccountRecord];
     }
   }
   return null;
@@ -157,7 +154,7 @@ export class CredentialStore {
     let upgradedCount = 0;
     const nextAccounts = new Map<string, AuthenticatedAccount>();
 
-    for (const entry of extracted.list) {
+    for (const entry of extracted) {
       if (!entry || typeof entry !== 'object') continue;
       const username = resolveUsername(entry);
       if (!username || typeof entry.password !== 'string' || !entry.password) continue;

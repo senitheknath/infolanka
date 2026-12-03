@@ -4,7 +4,6 @@ import path from 'node:path';
 import { normalizeNfcDeep } from '../../shared/src/index';
 
 export class PathTraversalError extends Error {
-  readonly status = 400;
   constructor(message = 'Invalid path: access outside data directory is forbidden') {
     super(message);
     this.name = 'PathTraversalError';

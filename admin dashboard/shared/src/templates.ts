@@ -3,43 +3,28 @@ import type { Guide, GuideType, StepAction, StepChannel } from './schemas/guide'
 
 export interface GuideTemplateMeta {
   id: 'apply' | 'renew' | 'replace' | 'install' | 'pay';
-  name: string;
-  description: string;
   guideType: GuideType;
 }
 
 export const GUIDE_TEMPLATES: readonly GuideTemplateMeta[] = [
   {
     id: 'apply',
-    name: 'Apply for a service or document',
-    description:
-      'First-time application: prepare documents, apply online or in person, pay fee, collect',
     guideType: 'apply',
   },
   {
     id: 'renew',
-    name: 'Renew an existing document or permit',
-    description: 'Renewal flow: check expiry eligibility, send renewal, pay fee, collect',
     guideType: 'renew',
   },
   {
     id: 'replace',
-    name: 'Replace a lost or damaged document',
-    description:
-      'Replacement flow: police or GS report if needed, request replacement, pay fee, collect',
     guideType: 'replace',
   },
   {
     id: 'install',
-    name: 'Install and set up a government app',
-    description: 'Digital app onboarding: download official app, verify identity, activate',
     guideType: 'install',
   },
   {
     id: 'pay',
-    name: 'Pay a government fee, tax, or fine',
-    description:
-      'Payment flow: look up reference number, pay online or at bank, keep official receipt',
     guideType: 'pay',
   },
 ] as const;

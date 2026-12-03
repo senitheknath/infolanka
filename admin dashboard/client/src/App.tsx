@@ -1,24 +1,48 @@
+import { type ComponentType, Suspense, lazy } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Outlet, RouterProvider, createBrowserRouter } from 'react-router-dom';
 import { SidebarLayout } from './components/layout/SidebarLayout';
 import { AppProvider } from './contexts/AppContext';
 import { AuthProvider } from './features/auth/AuthContext';
 import { AuthGate } from './features/auth/AuthGate';
-import { AgenciesPage } from './pages/AgenciesPage';
-import { ContactsPage } from './pages/ContactsPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { DocumentsPage } from './pages/DocumentsPage';
-import { GuideEditorPage } from './pages/GuideEditorPage';
-import { GuidesListPage } from './pages/GuidesListPage';
-import { MediaPage } from './pages/MediaPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { ReviewQueuePage } from './pages/ReviewQueuePage';
-import { SettingsPage } from './pages/SettingsPage';
-import { SourcesPage } from './pages/SourcesPage';
+
+function lazyNamed<K extends string, T extends Record<K, ComponentType>>(
+  loader: () => Promise<T>,
+  exportName: K,
+) {
+  return lazy(() => loader().then((mod) => ({ default: mod[exportName] })));
+}
+
+const AgenciesPage = lazyNamed(() => import('./pages/AgenciesPage'), 'AgenciesPage');
+const ContactsPage = lazyNamed(() => import('./pages/ContactsPage'), 'ContactsPage');
+const DashboardPage = lazyNamed(() => import('./pages/DashboardPage'), 'DashboardPage');
+const DocumentsPage = lazyNamed(() => import('./pages/DocumentsPage'), 'DocumentsPage');
+const GuideEditorPage = lazyNamed(() => import('./pages/GuideEditorPage'), 'GuideEditorPage');
+const GuidesListPage = lazyNamed(() => import('./pages/GuidesListPage'), 'GuidesListPage');
+const MediaPage = lazyNamed(() => import('./pages/MediaPage'), 'MediaPage');
+const ReportsPage = lazyNamed(() => import('./pages/ReportsPage'), 'ReportsPage');
+const ReviewQueuePage = lazyNamed(() => import('./pages/ReviewQueuePage'), 'ReviewQueuePage');
+const SettingsPage = lazyNamed(() => import('./pages/SettingsPage'), 'SettingsPage');
+const SourcesPage = lazyNamed(() => import('./pages/SourcesPage'), 'SourcesPage');
+
+function PageFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex h-full min-h-[240px] items-center justify-center p-8"
+    >
+      <Loader2 className="h-6 w-6 animate-spin text-[var(--color-action-primary)]" />
+    </div>
+  );
+}
 
 function RootShell() {
   return (
     <SidebarLayout>
-      <Outlet />
+      <Suspense fallback={<PageFallback />}>
+        <Outlet />
+      </Suspense>
     </SidebarLayout>
   );
 }

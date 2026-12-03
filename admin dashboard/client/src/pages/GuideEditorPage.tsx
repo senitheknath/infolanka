@@ -179,28 +179,25 @@ export function GuideEditorPage() {
     }
   }, []);
 
-  const hydrateFromResponse = useCallback(
-    (res: GuideResponse, activeLoc?: LocaleCode) => {
-      const targetLoc = activeLoc ?? localeRef.current;
-      setGuide(res.guide);
-      setRevision(res.revision);
-      setHasPublished(res.has_published);
-      setVersions((prev) => res.versions ?? prev);
-      setDirty(false);
-      setLastSavedAt(Date.now());
-      setProcTimeDraft(
-        res.guide.processing_time ? formatDurationRange(res.guide.processing_time, 'en-LK') : '',
-      );
-      setValidityDraft(
-        res.guide.validity ? formatIsoDuration(res.guide.validity.duration, 'en-LK') : '',
-      );
-      const loc = res.guide.locales[targetLoc];
-      setEligibilityDraft(loc.eligibility.join('\n'));
-      setSearchTermsDraft(loc.search_terms.join(', '));
-      setMistakesDraft(loc.common_mistakes.join('\n'));
-    },
-    [],
-  );
+  const hydrateFromResponse = useCallback((res: GuideResponse) => {
+    const targetLoc = localeRef.current;
+    setGuide(res.guide);
+    setRevision(res.revision);
+    setHasPublished(res.has_published);
+    setVersions((prev) => res.versions ?? prev);
+    setDirty(false);
+    setLastSavedAt(Date.now());
+    setProcTimeDraft(
+      res.guide.processing_time ? formatDurationRange(res.guide.processing_time, 'en-LK') : '',
+    );
+    setValidityDraft(
+      res.guide.validity ? formatIsoDuration(res.guide.validity.duration, 'en-LK') : '',
+    );
+    const loc = res.guide.locales[targetLoc];
+    setEligibilityDraft(loc.eligibility.join('\n'));
+    setSearchTermsDraft(loc.search_terms.join(', '));
+    setMistakesDraft(loc.common_mistakes.join('\n'));
+  }, []);
 
   const handleSelectLocale = useCallback(
     (nextLoc: LocaleCode) => {
@@ -345,11 +342,9 @@ export function GuideEditorPage() {
     if (!guide) return { readyToPublish: false, errors: [], warnings: [] };
     return validateGuideReadiness(guide, {
       contacts,
-      agencies,
-      documents,
       sources,
     });
-  }, [guide, contacts, agencies, documents, sources]);
+  }, [guide, contacts, sources]);
 
   // Drag and drop sensors
   const sensors = useSensors(
@@ -546,7 +541,6 @@ export function GuideEditorPage() {
         }
       >
         <BlockComp
-          kind={entry.kind}
           refId={entry.ref_id}
           guide={guide}
           locale={locale}

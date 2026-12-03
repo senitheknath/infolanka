@@ -59,7 +59,6 @@ interface CitizenGuideViewProps {
   interactionMode?: 'edit' | 'citizen';
   activeBlockId?: string | null;
   onSelectBlock?: (blockId: string) => void;
-  onLocaleChange?: (locale: LocaleCode) => void;
 }
 
 function ChannelIcon({ channel }: { channel: StepChannel }) {

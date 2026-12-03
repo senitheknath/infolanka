@@ -4,7 +4,7 @@ import {
   isValidSriLankanPhone,
   isoDurationToMinutes,
 } from './parsers';
-import type { Agency, Contact, RequiredDocument, SourceRef } from './schemas/entities';
+import type { Contact, SourceRef } from './schemas/entities';
 import type { Guide, LocaleCode } from './schemas/guide';
 
 interface ValidationIssue {
@@ -18,8 +18,6 @@ interface ValidationIssue {
 
 interface GuideValidationContext {
   contacts?: Contact[];
-  agencies?: Agency[];
-  documents?: RequiredDocument[];
   sources?: SourceRef[];
   today?: string;
 }

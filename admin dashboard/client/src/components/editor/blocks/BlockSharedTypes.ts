@@ -1,6 +1,5 @@
 import type {
   Agency,
-  BlockKind,
   Contact,
   Guide,
   GuideIndexItem,
@@ -11,7 +10,6 @@ import type {
 import type { WithUsage } from '../../../api/client';
 
 export interface BlockEditorProps {
-  kind: BlockKind;
   refId: string;
   guide: Guide;
   locale: LocaleCode;

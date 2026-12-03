@@ -3,7 +3,6 @@ import type { BlockKind, BlockOrderItem, Guide } from './schemas/guide';
 interface BlockTypeMeta {
   kind: BlockKind;
   label: string;
-  description: string;
   badge: string;
 }
 
@@ -18,43 +17,36 @@ export const BLOCK_TYPES: readonly BlockTypeMeta[] = [
   {
     kind: 'step',
     label: 'Step',
-    description: 'Actionable step for the citizen',
     badge: 'Step',
   },
   {
     kind: 'document',
     label: 'Required document',
-    description: 'Attach or create a reusable required or optional document',
     badge: 'Document',
   },
   {
     kind: 'fee',
     label: 'Fee',
-    description: 'Official fee, fine, deposit, or optional charge in LKR',
     badge: 'Fee',
   },
   {
     kind: 'callout',
     label: 'Warning or tip',
-    description: 'Highlighted caution, scam alert, or helpful citizen tip',
     badge: 'Warning',
   },
   {
     kind: 'contact',
     label: 'Contact',
-    description: 'Attach or create an office, phone, email, or link',
     badge: 'Contact',
   },
   {
     kind: 'media',
     label: 'Media',
-    description: 'Upload a screenshot, form preview, or photo with required alt text',
     badge: 'Image',
   },
   {
     kind: 'faq',
     label: 'Question',
-    description: 'Common citizen question and verified answer',
     badge: 'FAQ',
   },
 ] as const;

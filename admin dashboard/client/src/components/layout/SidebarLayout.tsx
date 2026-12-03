@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   AlertTriangle,
   Building2,
+  ChevronRight,
   ClipboardCheck,
   FileCheck2,
   FileText,
@@ -14,6 +15,8 @@ import {
   Phone,
   Search,
   Settings,
+  ShieldCheck,
+  User,
   X,
 } from 'lucide-react';
 import { useApp } from '../../contexts/appContextStore';
@@ -35,10 +38,24 @@ const NAV_ITEMS = [
   { to: '/settings', labelKey: 'nav.settings', icon: Settings },
 ] as const;
 
+function getActorInitials(name: string): string {
+  const parts = name.trim().split(/[\s_-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return '';
+}
+
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const { actor, setSearchOpen, t, isOnline } = useApp();
   const { logout } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const roleLabel = actor.role.replace(/_/g, ' ');
+  const initials = getActorInitials(actor.name);
 
   const navContent = (
     <div className="flex h-full flex-col bg-[var(--color-bg-surface)]">
@@ -90,36 +107,65 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         })}
       </nav>
 
-      <div className="space-y-2 border-t border-[var(--color-border-subtle)] p-3">
-        <NavLink
-          to="/settings"
-          onClick={() => setMobileNavOpen(false)}
-          className="flex items-center justify-between rounded-[8px] bg-[var(--color-bg-surface-subtle)] px-3 py-2 text-[13px] hover:opacity-90"
-        >
-          <div className="min-w-0">
-            <div className="truncate font-medium text-[var(--color-text-primary)]">
-              {actor.name}
+      <div className="border-t border-[var(--color-border-subtle)] p-3">
+        <div className="space-y-2 rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-subtle)] p-2">
+          <NavLink
+            to="/settings"
+            onClick={() => setMobileNavOpen(false)}
+            title={`${actor.name} (${t('app.roleLabel')}: ${roleLabel})`}
+            className={({ isActive }) =>
+              `group flex items-center gap-2.5 rounded-[8px] px-2 py-1.5 transition-colors ${
+                isActive
+                  ? 'bg-[var(--color-bg-surface)] shadow-xs ring-1 ring-[var(--color-border-subtle)]'
+                  : 'hover:bg-[var(--color-bg-surface)]'
+              }`
+            }
+          >
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-action-primary-soft)] text-xs font-semibold text-[var(--color-action-primary)] ring-1 ring-[var(--color-action-primary)]/20">
+              {initials ? (
+                <span>{initials}</span>
+              ) : (
+                <User className="h-4 w-4" strokeWidth={1.75} />
+              )}
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--color-bg-surface-subtle)] bg-[var(--color-semantic-success)]"
+              />
             </div>
-            <div className="capitalize text-xs text-[var(--color-text-secondary)]">
-              {t('app.roleLabel')}: {actor.role.replace('_', ' ')}
-            </div>
-          </div>
-          <span className="rounded-[6px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-primary)] uppercase">
-            {actor.role.replace('_', ' ')}
-          </span>
-        </NavLink>
 
-        <button
-          type="button"
-          onClick={() => {
-            setMobileNavOpen(false);
-            void logout();
-          }}
-          className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-surface-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer"
-        >
-          <LogOut className="h-4 w-4" strokeWidth={1.75} />
-          <span>{t('auth.signOut')}</span>
-        </button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[13px] font-semibold leading-tight text-[var(--color-text-primary)]">
+                {actor.name || t('fields.officerName')}
+              </div>
+              <div className="mt-1 flex items-center">
+                <span
+                  aria-label={`${t('app.roleLabel')}: ${roleLabel}`}
+                  className="inline-flex max-w-full items-center gap-1 rounded-[6px] bg-[var(--color-action-primary-soft)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-action-primary)]"
+                >
+                  <ShieldCheck className="h-3 w-3 shrink-0" strokeWidth={2} />
+                  <span className="truncate">{roleLabel}</span>
+                </span>
+              </div>
+            </div>
+
+            <ChevronRight
+              className="h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-text-primary)]"
+              strokeWidth={1.75}
+            />
+          </NavLink>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileNavOpen(false);
+              void logout();
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-semantic-danger)]/40 hover:bg-[var(--color-semantic-danger-soft)] hover:text-[var(--color-semantic-danger)] cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>{t('auth.signOut')}</span>
+          </button>
+        </div>
       </div>
     </div>
   );
